@@ -227,9 +227,11 @@ class _Header extends StatelessWidget {
               children: [
                 Icon(Icons.drag_indicator_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
                 const SizedBox(width: 4),
-                Text(
-                  'Hold and drag to change priority. #1 is what you want most.',
-                  style: theme.textTheme.bodySmall,
+                Expanded(
+                  child: Text(
+                    'Hold and drag to change priority. #1 is what you want most.',
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ),
               ],
             ),

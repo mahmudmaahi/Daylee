@@ -86,7 +86,11 @@ ThemeData applyModernComponents(ThemeData base, bool isDark) {
       side: BorderSide.none,
       backgroundColor: fieldFill,
       selectedColor: scheme.primary.withValues(alpha: 0.18),
-      labelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600),
+      labelStyle: GoogleFonts.inter(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: scheme.onSurface,
+      ),
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 6),
     ),
@@ -126,12 +130,20 @@ ThemeData applyModernComponents(ThemeData base, bool isDark) {
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? Colors.white : null,
+        (s) => s.contains(WidgetState.selected)
+            ? Colors.white
+            : scheme.onSurface.withValues(alpha: 0.65),
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? scheme.primary : null,
+        (s) => s.contains(WidgetState.selected)
+            ? scheme.primary
+            : scheme.onSurface.withValues(alpha: 0.12),
       ),
-      trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? Colors.transparent
+            : scheme.onSurface.withValues(alpha: 0.35),
+      ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: scheme.primary,

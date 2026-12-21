@@ -23,6 +23,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Updates** check the repository's `updates/` folder first (drop `daylee-<version>+<build>.apk` in it), then GitHub
   Releases, and show an animated update screen.
 - Fixed content hiding behind the floating bar on Settings, Finance, Home and Prayers.
+- Fixed filter chips (Today / Upcoming, priorities, lists, months) showing dark text on dark chips, switches that
+  were nearly invisible when off, and a text overflow on the Wishlist hint line.
 
 ### Added
 - **Tasks**: a full to-do section. Due dates and times, reminders (notification at the due time or before it),
@@ -33,7 +35,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   progress, target date and drag-to-reorder priority. A wish can hold **parts and options** (a PC's components, a watch's
   straps); each part has its own price and can be ticked in or out, and the wish shows the combined total.
 - **Floating glass navigation bar.** Choose which sections it shows (up to 6) in Settings -> Navigation bar.
-  Turning Prayers off hides every prayer feature and mutes its notifications.
+  Hiding the Prayers tab only removes it from the bar; prayer features have their own switch (see above).
 - **Prayer**: the current prayer is highlighted with a live countdown and progress bar; sunrise and sunset are shown;
   new default method "Islamic Foundation Bangladesh" (Karachi 18 degrees with Hanafi Asr, an approximation: adjust
   minutes per prayer to match the printed timetable).

@@ -9,12 +9,21 @@
 [![Flutter](https://img.shields.io/badge/Flutter-3.35-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Platform](https://img.shields.io/badge/platform-Android-3DDC84)](#getting-started)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.1.0-7C3AED)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.0-059669)](CHANGELOG.md)
 
 </div>
 
 DayLee keeps your money, your prayer times and your day in one small app. Everything is stored on your phone —
 there is no account, no server and no tracking.
+
+## Screenshots
+
+<p>
+  <img src="docs/screenshots/06-home.jpg" width="170" /> <img src="docs/screenshots/12-finance.jpg" width="170" /> <img src="docs/screenshots/07-tasks.jpg" width="170" /> <img src="docs/screenshots/09-wishlist.jpg" width="170" /> <img src="docs/screenshots/11-prayers.jpg" width="170" />
+</p>
+<p>
+  <img src="docs/screenshots/16-pdf-statement.png" width="260" /> <img src="docs/screenshots/15-export.jpg" width="170" /> <img src="docs/screenshots/13-navigation-settings.jpg" width="170" /> <img src="docs/screenshots/10-wish-parts-total.jpg" width="170" />
+</p>
 
 ## Features
 
@@ -23,11 +32,11 @@ there is no account, no server and no tracking.
 - **Budget cycles** that start on any day you choose (default the 25th). Set the cycle's **allowance** once, split into cash and online.
 - **Automatic carry-over**: leftover cash flows into the next cycle, and a one-tap helper records the matching online money as savings.
 - **Move money between your wallets** (for example swap online money for a friend's cash) without it counting as spending.
-- **Savings** that are kept out of what you can spend: *set aside*, *add new money*, *release*. Overspending dips into savings only when needed, and says so.
+- **Savings** that are kept out of what you can spend: *set aside*, *add new money*, *release*. Transfers and savings entries can be **edited** later and every balance follows. Overspending dips into savings only when needed, and says so.
 - **Cycle statement** (brought forward → received → spent → left) split by cash and online, daily spending chart, category breakdown, filters.
 - Safe-to-spend per day, daily average, and 80 % / 100 % **budget alerts**.
-- **Export** any month as a formatted **PDF** or CSV, choosing whether to include allowance, spending and savings (share it without showing your savings).
-- JSON backup & restore.
+- **Export** any month (or several) as a professionally formatted **PDF** (cover, summary cards, cycle statement, category and daily charts, colour-coded tables) or CSV, choosing whether to include allowance, spending and savings. Leave savings out and no savings figure appears anywhere, so you can show a parent the spending only.
+- Custom expense categories can be added and deleted. JSON backup & restore.
 
 ### ✅ Tasks
 - Due dates and times, **reminders**, **repeating** tasks (daily, weekdays, weekly, monthly), priorities and your own lists.
@@ -49,12 +58,12 @@ there is no account, no server and no tracking.
 - A health card tells you when notifications or exact alarms are blocked.
 
 ### 🌤️ Weather (opt-in)
-A Google/Samsung-style page with an animated sky for each condition, hourly and 7-day forecast, sun arc, UV, pressure and more. Location **syncs automatically** and refreshes weather and prayer times when you move.
+A Google/Samsung-style page with an animated sky for each condition, hourly and 7-day forecast, sun arc, UV, pressure and an accurate **moon phase**. Location **syncs automatically** and refreshes weather and prayer times when you move; a button next to the place name refreshes it on demand.
 
 ### 🏠 Home dashboard & more
 Left-to-spend hero, today's numbers, weather, prayer, tasks, quick actions and recent activity in a modern design with a
 **floating glass navigation bar**. You choose which sections the bar shows (max 6) in Settings: a non-Muslim user can simply
-turn Prayers off. Follows the system light/dark mode. A first-run **animated tour**, app lock (biometrics / device PIN), currency symbol.
+turn the Prayers tab off; a separate *Prayer features* switch decides whether prayer times and reminders exist at all, so you can keep the Home prayer card without a tab. Follows the system light/dark mode. A first-run **animated tour**, an **app lock** (fingerprint / face with your phone PIN as fallback; it does not re-lock when you return from the photo picker or a permission dialog), currency symbol.
 
 ## Privacy
 
@@ -63,13 +72,13 @@ turn Prayers off. Follows the system light/dark mode. A first-run **animated tou
   coordinates sent to the weather service below.
 - Network calls (only when location is enabled): [Open-Meteo](https://open-meteo.com) for weather and
   [BigDataCloud](https://www.bigdatacloud.com) for the city name.
-- Checking for updates contacts the GitHub Releases API (only when you tap it or the app checks), and adding a product link to
+- Checking for updates contacts the GitHub API (the repository's `updates/` folder and its Releases) only when you tap *Check*, and adding a product link to
   a wish fetches that page to read its title, picture and price.
 
 ## Getting started
 
 ### Install the APK (Android)
-Download the latest `daylee-<version>.apk` from the [Releases](https://github.com/mahmudmaahi/Daylee/releases) page, open it on your Android phone and
+Download the latest `daylee-<version>.apk` from the [Releases](https://github.com/mahmudmaahi/Daylee/releases) page (or the `updates/` folder), open it on your Android phone and
 allow "Install unknown apps" when asked. The installed version is shown in **Settings → About**.
 
 ### Updating without losing data
@@ -178,8 +187,8 @@ lib/
     ├── tasks/                 # to-dos, reminders, repeats, checklists
     ├── weather/               # weather page + animated skies
     └── wishlist/              # wishes, parts/options, media
-tool/                          # bump_version, build_apk
-test/                          # ledger unit tests
+tool/                          # bump_version, build_apk, make_icons (logo + launcher icons)
+test/                          # ledger, tasks, moon phase, PDF export and splash tests
 ```
 
 ### The finance ledger
