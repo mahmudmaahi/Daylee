@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../../common/widgets/app_logo.dart';
+import '../../common/widgets/daylee_mark.dart';
 import '../../core/app_info.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/router/app_router.dart';
@@ -69,6 +69,13 @@ class _SplashScreenState extends State<SplashScreen>
   void _continue() {
     if (!mounted) return;
     final locked = StorageService.getBool(AppLockPolicy.enabledKey);
+
+    // First launch ever: show the tour (main.dart marks people who already
+    // had the app as done; they can replay it from Settings).
+    if (!StorageService.getBool('onboarding_done_v1')) {
+      Get.offAllNamed(AppRoutes.onboarding);
+      return;
+    }
     Get.offAllNamed(locked ? AppRoutes.lock : AppRoutes.dashboard);
   }
 
@@ -84,14 +91,14 @@ class _SplashScreenState extends State<SplashScreen>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0E0A1F),
+        backgroundColor: const Color(0xFF07130F),
         body: Container(
           width: double.infinity,
           decoration: const BoxDecoration(
             gradient: RadialGradient(
               center: Alignment(0, -0.25),
               radius: 1.1,
-              colors: [Color(0xFF3B1D7A), Color(0xFF160F33), Color(0xFF0E0A1F)],
+              colors: [Color(0xFF0F4A35), Color(0xFF0A1F18), Color(0xFF07130F)],
               stops: [0, 0.55, 1],
             ),
           ),
@@ -99,22 +106,28 @@ class _SplashScreenState extends State<SplashScreen>
             child: Column(
               children: [
                 const Spacer(flex: 5),
-                FadeTransition(
-                  opacity: _logoFade,
-                  child: ScaleTransition(
-                    scale: _logoScale,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(34),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF8B5CF6).withValues(alpha: 0.45),
-                            blurRadius: 48,
-                            spreadRadius: 4,
-                          ),
-                        ],
+                AnimatedBuilder(
+                  animation: _controller,
+                  builder: (_, _) => Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(34),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF22C57E)
+                              .withValues(alpha: 0.30 * _logoFade.value),
+                          blurRadius: 60,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: Transform.scale(
+                      scale: _logoScale.value,
+                      child: DayLeeMark(
+                        size: 132,
+                        progress: Curves.easeInOut.transform(
+                          (_controller.value / 0.8).clamp(0.0, 1.0),
+                        ),
                       ),
-                      child: const AppIconImage(size: 120, radiusFactor: 0.28),
                     ),
                   ),
                 ),
@@ -160,14 +173,14 @@ class _SplashScreenState extends State<SplashScreen>
                             minHeight: 3,
                             backgroundColor: Colors.white.withValues(alpha: 0.12),
                             valueColor: const AlwaysStoppedAnimation(
-                              Color(0xFFD946EF),
+                              Color(0xFFA3E635),
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        AppInfo.versionLabel,
+                        'Version ${AppInfo.version}',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.45),
                           fontSize: 12,

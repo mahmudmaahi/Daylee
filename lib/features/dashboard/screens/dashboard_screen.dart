@@ -1,20 +1,26 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
-import '../../../common/widgets/app_bottom_nav.dart';
 import '../../../common/widgets/app_card.dart';
 import '../../../common/widgets/app_global_header.dart';
 import '../../../common/widgets/app_sheet.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
+import '../../../core/nav/nav_config.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_appearance.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../data/services/category_service.dart';
-import '../../../data/services/location_service.dart';
+import '../../../data/services/prayer_times_service.dart';
 import '../../../data/services/weather_service.dart';
 import '../../money_management/models/money_transaction.dart';
+import '../../shell/shell_controller.dart';
+import '../../weather/weather_screen.dart' show enableWeatherFlow;
+import '../../weather/weather_visuals.dart';
+import '../../tasks/controllers/tasks_controller.dart';
+import '../../tasks/models/task_item.dart';
 import '../controllers/dashboard_controller.dart';
 
 class DashboardScreen extends GetView<DashboardController> {
@@ -23,37 +29,75 @@ class DashboardScreen extends GetView<DashboardController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppGlobalHeader(showBottomDivider: true),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 0),
+      appBar: const AppGlobalHeader(),
       body: SafeArea(
+        bottom: false,
         child: RefreshIndicator(
           onRefresh: () => controller.refreshAll(forceWeather: true),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               AppSpacing.lg,
-              AppSpacing.md,
+              AppSpacing.sm,
               AppSpacing.lg,
-              AppSpacing.xxl,
+              MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
             ),
             children: [
-              _Greeting(controller: controller),
+              _Reveal(0, child: _Greeting(controller: controller)),
               const SizedBox(height: AppSpacing.lg),
-              _BalanceHero(controller: controller),
+              _Reveal(1, child: _BalanceHero(controller: controller)),
               const SizedBox(height: AppSpacing.md),
-              _StatTiles(controller: controller),
+              _Reveal(2, child: _StatTiles(controller: controller)),
               const SizedBox(height: AppSpacing.md),
-              _WeatherCard(controller: controller),
-              const SizedBox(height: AppSpacing.md),
-              _PrayerCard(controller: controller),
+              _Reveal(3, child: _WeatherCard(controller: controller)),
+              Obx(
+                () => controller.prayerOn.value
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.md),
+                        child: _Reveal(4, child: _PrayerCard(controller: controller)),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              ValueListenableBuilder<int>(
+                valueListenable: NavConfig.changes,
+                builder: (_, _, _) =>
+                    NavConfig.has(AppTab.tasks) && Get.isRegistered<TasksController>()
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.md),
+                        child: _Reveal(5, child: const _TasksCard()),
+                      )
+                    : const SizedBox.shrink(),
+              ),
               const SizedBox(height: AppSpacing.lg),
-              const _QuickActions(),
+              _Reveal(5, child: const _QuickActions()),
               const SizedBox(height: AppSpacing.lg),
-              _RecentActivity(controller: controller),
+              _Reveal(6, child: _RecentActivity(controller: controller)),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Fades and slides a section in once, staggered by [index].
+class _Reveal extends StatelessWidget {
+  const _Reveal(this.index, {required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 420 + index * 70),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, child) => Opacity(
+        opacity: v,
+        child: Transform.translate(offset: Offset(0, (1 - v) * 24), child: child),
+      ),
+      child: child,
     );
   }
 }
@@ -106,7 +150,7 @@ class _BalanceHero extends StatelessWidget {
       final up = delta > 0;
 
       return GestureDetector(
-        onTap: () => Get.toNamed(AppRoutes.money),
+        onTap: () => ShellController.open(AppTab.finance, financePage: 0),
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -381,49 +425,6 @@ class _StatTile extends StatelessWidget {
 
 // ── Weather ───────────────────────────────────────────────────
 
-IconData _weatherIcon(WeatherSnapshot w) {
-  switch (w.weatherCode) {
-    case 0:
-      return w.isDay ? Icons.wb_sunny_rounded : Icons.nightlight_round;
-    case 1:
-    case 2:
-      return w.isDay ? Icons.wb_cloudy_rounded : Icons.nights_stay_rounded;
-    case 3:
-      return Icons.cloud_rounded;
-    case 45:
-    case 48:
-      return Icons.foggy;
-    case 51:
-    case 53:
-    case 55:
-    case 56:
-    case 57:
-      return Icons.grain_rounded;
-    case 61:
-    case 63:
-    case 65:
-    case 66:
-    case 67:
-    case 80:
-    case 81:
-    case 82:
-      return Icons.water_drop_rounded;
-    case 71:
-    case 73:
-    case 75:
-    case 77:
-    case 85:
-    case 86:
-      return Icons.ac_unit_rounded;
-    case 95:
-    case 96:
-    case 99:
-      return Icons.thunderstorm_rounded;
-    default:
-      return Icons.cloud_queue_rounded;
-  }
-}
-
 class _WeatherCard extends StatelessWidget {
   const _WeatherCard({required this.controller});
 
@@ -438,40 +439,48 @@ class _WeatherCard extends StatelessWidget {
       final w = controller.weather.value;
 
       if (status == WeatherStatus.off) {
-        return AppCard(
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: AppColors.info.withValues(alpha: 0.14),
-                child: const Icon(Icons.wb_cloudy_rounded, color: AppColors.info),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'See the weather here',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+        return WeatherBackdrop(
+          kind: WeatherKind.partlyCloudy,
+          isDay: true,
+          borderRadius: BorderRadius.circular(30),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                const Icon(Icons.location_on_rounded, color: Colors.white, size: 36),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'See the weather here',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Allow location to show temperature, humidity and rain chance. '
-                      'It also makes prayer times exact for where you are.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Allow location for the forecast and exact prayer times.',
+                        style: TextStyle(color: Colors.white, fontSize: 12.5),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              FilledButton.tonal(
-                onPressed: () => _enable(context),
-                child: const Text('Enable'),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.sm),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF1E88E5),
+                    minimumSize: const Size(0, 42),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                  ),
+                  onPressed: () => enableWeatherFlow(context, controller),
+                  child: const Text('Allow'),
+                ),
+              ],
+            ),
           ),
         );
       }
@@ -504,187 +513,134 @@ class _WeatherCard extends StatelessWidget {
         );
       }
 
-      final warm = w.temperature >= 32;
-      final colors = !w.isDay
-          ? const [Color(0xFF1E1B4B), Color(0xFF312E81)]
-          : (w.precipitationChance >= 60
-                ? const [Color(0xFF475569), Color(0xFF64748B)]
-                : (warm
-                      ? const [Color(0xFFF97316), Color(0xFFFBBF24)]
-                      : const [Color(0xFF0EA5E9), Color(0xFF38BDF8)]));
-
-      return Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: colors,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(_weatherIcon(w), color: Colors.white, size: 44),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      return GestureDetector(
+        onTap: () => ShellController.open(AppTab.weather),
+        child: SizedBox(
+          height: 196,
+          child: WeatherBackdrop(
+            kind: w.kind,
+            isDay: w.isDay,
+            borderRadius: BorderRadius.circular(30),
+            intensity: 0.8,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        '${w.temperature.round()}°C',
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        w.description,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.95),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.place_rounded,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
+                      const Icon(Icons.near_me_rounded, size: 14, color: Colors.white),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
                           w.place.isEmpty ? 'Your location' : w.place,
-                          style: theme.textTheme.labelMedium?.copyWith(
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelLarge?.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ],
-                    ),
-                    Text(
-                      'H ${w.tempMax.round()}°  L ${w.tempMin.round()}°',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.9),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                    ],
+                  ),
+                  const Spacer(),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '${w.temperature.round()}°',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 66,
+                          height: 0.95,
+                          fontWeight: FontWeight.w300,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    weatherIconFor(w.kind, w.isDay),
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      w.description,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                'H ${w.tempMax.round()}°  L ${w.tempMin.round()}°  •  Feels ${w.feelsLike.round()}°',
+                                style: const TextStyle(color: Colors.white, fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _WeatherChip(icon: Icons.umbrella_rounded, text: '${w.precipitationChance}%'),
+                      const SizedBox(width: 8),
+                      _WeatherChip(icon: Icons.opacity_rounded, text: '${w.humidity}%'),
+                      const SizedBox(width: 8),
+                      _WeatherChip(icon: Icons.air_rounded, text: '${w.windKmh.round()} km/h'),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                _WeatherFact(
-                  icon: Icons.thermostat_rounded,
-                  label: 'Feels like',
-                  value: '${w.feelsLike.round()}°',
-                ),
-                _WeatherFact(
-                  icon: Icons.opacity_rounded,
-                  label: 'Humidity',
-                  value: '${w.humidity}%',
-                ),
-                _WeatherFact(
-                  icon: Icons.umbrella_rounded,
-                  label: 'Rain chance',
-                  value: '${w.precipitationChance}%',
-                ),
-                _WeatherFact(
-                  icon: Icons.air_rounded,
-                  label: 'Wind',
-                  value: '${w.windKmh.round()} km/h',
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       );
     });
   }
-
-  Future<void> _enable(BuildContext context) async {
-    final access = await controller.enableWeather();
-    switch (access) {
-      case LocationAccess.granted || LocationAccess.off:
-        return;
-      case LocationAccess.serviceDisabled:
-        Get.snackbar('Location is off', 'Turn on location services and try again.');
-      case LocationAccess.denied:
-        Get.snackbar(
-          'Permission needed',
-          'Allow location access to see the weather.',
-        );
-      case LocationAccess.deniedForever:
-        if (!context.mounted) return;
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Location is blocked'),
-            content: const Text(
-              'Open app settings and allow Location for DayLee to see the weather.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Not now'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  Navigator.of(dialogContext).pop();
-                  LocationService.openSettings();
-                },
-                child: const Text('Open settings'),
-              ),
-            ],
-          ),
-        );
-    }
-  }
 }
 
-class _WeatherFact extends StatelessWidget {
-  const _WeatherFact({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
+class _WeatherChip extends StatelessWidget {
+  const _WeatherChip({required this.icon, required this.text});
 
   final IconData icon;
-  final String label;
-  final String value;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Column(
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: Colors.white.withValues(alpha: 0.95)),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
+          Icon(icon, size: 14, color: Colors.white),
+          const SizedBox(width: 5),
           Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: Colors.white.withValues(alpha: 0.85),
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -694,6 +650,15 @@ class _WeatherFact extends StatelessWidget {
 }
 
 // ── Prayer ────────────────────────────────────────────────────
+
+String _hms(Duration d) {
+  final total = d.inSeconds < 0 ? 0 : d.inSeconds;
+  final h = total ~/ 3600;
+  final m = (total % 3600) ~/ 60;
+  final s = total % 60;
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${two(h)}:${two(m)}:${two(s)}';
+}
 
 class _PrayerCard extends StatelessWidget {
   const _PrayerCard({required this.controller});
@@ -706,84 +671,204 @@ class _PrayerCard extends StatelessWidget {
     final timeFmt = DateFormat.jm();
 
     return Obx(() {
-      controller.nowMs.value; // rebuild every tick
-      final next = controller.nextPrayer.value;
-      final current = controller.currentPrayer.value;
-      final left = controller.untilNextPrayer;
+      controller.nowMs.value; // rebuild every second
+      final status = controller.prayerStatus.value;
+      if (status == null) return const SizedBox.shrink();
+      final current = status.current;
+      final next = status.next;
       final prayers = controller.todayPrayers;
+      final all = controller.todayAll;
+      final sunrise = all.firstWhereOrNull((e) => e.key == PrayerKey.sunrise);
+      final sunset = all.firstWhereOrNull((e) => e.key == PrayerKey.sunset);
 
-      return AppCard(
-        onTap: () => Get.toNamed(AppRoutes.prayer),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: AppColors.prayerAccent.withValues(alpha: 0.16),
-                  child: const Icon(
-                    Icons.mosque_rounded,
-                    color: AppColors.prayerAccent,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      final title = current != null ? current.name : 'Next: ${next?.name ?? ''}';
+      final subtitle = current != null
+          ? 'Time left until ${status.windowLabel}'
+          : 'Starts in';
+      final countdown = current != null
+          ? _hms(status.remaining)
+          : _hms(next == null ? Duration.zero : next.time.difference(status.now));
+
+      return Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          gradient: const LinearGradient(
+            colors: [Color(0xFF0B2B45), Color(0xFF154E6B)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF154E6B).withValues(alpha: 0.35),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(30),
+            onTap: () => ShellController.open(AppTab.prayer),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        next == null ? 'Prayer times' : 'Next: ${next.name}',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+                      const Icon(Icons.mosque_rounded, color: AppColors.prayerGlow, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          current != null ? 'Current prayer' : 'Prayer times',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: Colors.white70,
+                          ),
                         ),
                       ),
-                      if (next != null)
-                        Text(
-                          '${timeFmt.format(next.time)}  •  in ${_countdown(left)}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                      const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              subtitle,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: Colors.white70,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        countdown,
+                        style: const TextStyle(
+                          color: AppColors.prayerMoon,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                    child: LinearProgressIndicator(
+                      value: status.progress,
+                      minHeight: 8,
+                      backgroundColor: Colors.white.withValues(alpha: 0.18),
+                      valueColor: const AlwaysStoppedAnimation(AppColors.prayerAccent),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        current != null ? timeFmt.format(current.time) : 'Now',
+                        style: const TextStyle(color: Colors.white54, fontSize: 11),
+                      ),
+                      Text(
+                        '${status.windowLabel} ${timeFmt.format(status.windowEnd)}',
+                        style: const TextStyle(color: Colors.white54, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      for (final p in prayers)
+                        Expanded(
+                          child: _PrayerDot(
+                            name: p.name,
+                            time: timeFmt.format(p.time).replaceAll(' ', ''),
+                            isCurrent: current != null &&
+                                current.key == p.key &&
+                                current.time.day == p.time.day,
+                            passed: !p.time.isAfter(status.now),
                           ),
                         ),
                     ],
                   ),
-                ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                for (final p in prayers)
-                  Expanded(
-                    child: _PrayerDot(
-                      name: p.name,
-                      time: timeFmt.format(p.time).replaceAll(' ', ''),
-                      isNext: next != null &&
-                          next.key == p.key &&
-                          next.time.day == p.time.day,
-                      isCurrent: current?.key == p.key &&
-                          current?.time.day == p.time.day,
+                  if (sunrise != null && sunset != null) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _SunPill(
+                            icon: Icons.wb_twilight_rounded,
+                            label: 'Sunrise',
+                            time: timeFmt.format(sunrise.time),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _SunPill(
+                            icon: Icons.nights_stay_rounded,
+                            label: 'Sunset',
+                            time: timeFmt.format(sunset.time),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-              ],
+                  ],
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       );
     });
   }
+}
 
-  static String _countdown(Duration? d) {
-    if (d == null) return '-';
-    final minutes = d.inMinutes;
-    if (minutes < 1) return 'under a minute';
-    final h = minutes ~/ 60;
-    final m = minutes % 60;
-    if (h == 0) return '${m}m';
-    return '${h}h ${m}m';
+class _SunPill extends StatelessWidget {
+  const _SunPill({required this.icon, required this.label, required this.time});
+
+  final IconData icon;
+  final String label;
+  final String time;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: AppColors.prayerGlow),
+          const SizedBox(width: 8),
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          const Spacer(),
+          Text(
+            time,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -791,27 +876,34 @@ class _PrayerDot extends StatelessWidget {
   const _PrayerDot({
     required this.name,
     required this.time,
-    required this.isNext,
     required this.isCurrent,
+    required this.passed,
   });
 
   final String name;
   final String time;
-  final bool isNext;
   final bool isCurrent;
+  final bool passed;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final highlight = isNext ? theme.colorScheme.primary : null;
-    return Container(
+    final dim = passed && !isCurrent;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
       margin: const EdgeInsets.symmetric(horizontal: 2),
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: isNext
-            ? theme.colorScheme.primary.withValues(alpha: 0.12)
-            : null,
+        color: isCurrent ? AppColors.prayerAccent : Colors.white.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(AppRadius.md),
+        boxShadow: isCurrent
+            ? [
+                BoxShadow(
+                  color: AppColors.prayerAccent.withValues(alpha: 0.5),
+                  blurRadius: 14,
+                ),
+              ]
+            : null,
       ),
       child: Column(
         children: [
@@ -819,9 +911,12 @@ class _PrayerDot extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               name,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: highlight ?? theme.colorScheme.onSurfaceVariant,
-                fontWeight: isNext ? FontWeight.w800 : FontWeight.w600,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
+                color: isCurrent
+                    ? const Color(0xFF062A36)
+                    : Colors.white.withValues(alpha: dim ? 0.45 : 0.8),
               ),
             ),
           ),
@@ -830,9 +925,12 @@ class _PrayerDot extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               time,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: highlight,
+              style: TextStyle(
+                fontSize: 12,
                 fontWeight: FontWeight.w800,
+                color: isCurrent
+                    ? const Color(0xFF062A36)
+                    : Colors.white.withValues(alpha: dim ? 0.45 : 1),
               ),
             ),
           ),
@@ -843,6 +941,74 @@ class _PrayerDot extends StatelessWidget {
 }
 
 // ── Quick actions & activity ──────────────────────────────────
+
+class _TasksCard extends StatelessWidget {
+  const _TasksCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<TasksController>();
+    final theme = Theme.of(context);
+    return Obx(() {
+      final list = c.homeList;
+      final shown = list.take(3).toList();
+      return AppCard(
+        onTap: () => ShellController.open(AppTab.tasks),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.task_alt_rounded, color: AppColors.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Tasks today',
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Text(
+                  '${c.todayDone}/${c.todayTotal} done',
+                  style: theme.textTheme.labelMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (shown.isEmpty)
+              Text(
+                c.todayTotal == 0 ? 'Nothing planned. Tap to add a task.' : 'All done. Nice work!',
+                style: theme.textTheme.bodySmall,
+              )
+            else
+              for (final t in shown)
+                InkWell(
+                  onTap: () => c.toggle(t),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Icon(Icons.radio_button_unchecked_rounded, size: 22, color: t.priority.color),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                        if (t.isOverdue)
+                          Text('Overdue', style: theme.textTheme.labelSmall?.copyWith(color: AppColors.error)),
+                      ],
+                    ),
+                  ),
+                ),
+            if (list.length > shown.length)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('+${list.length - shown.length} more', style: theme.textTheme.bodySmall),
+              ),
+          ],
+        ),
+      );
+    });
+  }
+}
 
 class _QuickActions extends StatelessWidget {
   const _QuickActions();
@@ -909,13 +1075,13 @@ class _QuickActions extends StatelessWidget {
               Icons.swap_horiz_rounded,
               'Move money',
               AppColors.info,
-              () => Get.toNamed(AppRoutes.transfer),
+              () => ShellController.open(AppTab.finance, financePage: 2),
             ),
             action(
               Icons.savings_rounded,
               'Savings',
               AppColors.accentPink,
-              () => Get.toNamed(AppRoutes.savings),
+              () => ShellController.open(AppTab.finance, financePage: 3),
             ),
           ],
         ),
@@ -941,7 +1107,7 @@ class _RecentActivity extends StatelessWidget {
             SectionTitle(
               'Recent activity',
               trailing: TextButton(
-                onPressed: () => Get.toNamed(AppRoutes.money),
+                onPressed: () => ShellController.open(AppTab.finance, financePage: 0),
                 child: const Text('See all'),
               ),
             ),

@@ -4,6 +4,57 @@ All notable changes to DayLee are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/). The number after `+` is the build number (Android `versionCode`).
 
+## [1.1.0] - 2026-12-22 (build 2)
+
+### Refreshed in this build
+- **New logo**: a 24-hour arrow ring around a bold "24" (your day, going round) on a green tile, used as the launcher icon,
+  splash, lock screen and PDF. The splash redraws it (ring sweeps, dashes tick on) and shows the plain version number.
+- **New green theme** for dark and light modes, in the app and in the PDF.
+- **Transfers and savings can be edited** (pencil icon on each entry); balances follow.
+- **Expense categories can be deleted** (your own ones) in Settings.
+- **App lock**: opening the photo picker, a permission dialog or the share sheet no longer locks the app on return;
+  a pulled-down notification shade does not count as leaving; one system prompt offers fingerprint/face with the
+  phone PIN as fallback; the lock is never switched off silently on phones without a screen lock.
+- **Prayer features are a separate switch** from the nav-bar tab, so hiding the tab keeps the Home card and reminders;
+  the Prayers page opens with a back arrow when it is not in the bar.
+- **Weather**: refresh-location button; a true moon phase (disc and a Moon tile) computed from the lunar cycle.
+- **PDF statement** redesigned: gradient cover, summary cards, cycle statement (cash/online), colour-coded tables,
+  category and daily charts, page header and footer, tables that break cleanly across pages.
+- **Updates** check the repository's `updates/` folder first (drop `daylee-<version>+<build>.apk` in it), then GitHub
+  Releases, and show an animated update screen.
+- Fixed content hiding behind the floating bar on Settings, Finance, Home and Prayers.
+
+### Added
+- **Tasks**: a full to-do section. Due dates and times, reminders (notification at the due time or before it),
+  repeating tasks (daily, weekdays, weekly, monthly), priorities, lists (plus your own), a checklist of steps with
+  progress, starring, search, swipe to finish or delete with undo, and Today / Upcoming / All / Done views.
+  Today's tasks also appear on Home.
+- **Wishlist** with photos, videos, product links (title, picture and price are read from the link), price, saved-so-far
+  progress, target date and drag-to-reorder priority. A wish can hold **parts and options** (a PC's components, a watch's
+  straps); each part has its own price and can be ticked in or out, and the wish shows the combined total.
+- **Floating glass navigation bar.** Choose which sections it shows (up to 6) in Settings -> Navigation bar.
+  Turning Prayers off hides every prayer feature and mutes its notifications.
+- **Prayer**: the current prayer is highlighted with a live countdown and progress bar; sunrise and sunset are shown;
+  new default method "Islamic Foundation Bangladesh" (Karachi 18 degrees with Hanafi Asr, an approximation: adjust
+  minutes per prayer to match the printed timetable).
+- **Weather** page in the style of Google / Samsung weather with an animated sky for each condition, hourly and 7-day
+  forecast, sun arc and details.
+- **Automatic location sync** (every 15 minutes and when you open the app) that refreshes weather and prayer times.
+- **In-app updates**: Settings -> App update checks GitHub Releases, downloads and installs the new APK.
+- **Export**: choose the month, choose what goes in (allowance, spending, savings), and get a formatted PDF or a CSV.
+- **First-run tour** with animated pages (replay from Settings -> About).
+
+### Changed
+- Redesigned app look; theme / accent / font / density options removed (the app follows the system light or dark mode).
+- Saving a transaction now closes the page; Activity filters apply immediately.
+- Expense categories are added only from Settings and cannot be deleted.
+- Notifications clear themselves five minutes after their time (prayer pre-alerts when the prayer time arrives).
+- Restoring an older backup no longer clears sections the backup does not contain, and keeps the intro tour state.
+
+### Upgrade note
+The 1.1.0 APK is signed with the same key as the installed 1.0.0 and has a higher build number, so it installs over it and
+keeps your data. Make a backup first anyway (README -> Updating without losing data).
+
 ## [1.0.0] - 2026-10-14 (build 1)
 
 First release.

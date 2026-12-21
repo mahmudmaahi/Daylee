@@ -1165,6 +1165,45 @@ class MoneyRepository {
     await _commit(next);
   }
 
+  /// Changes a savings entry you made yourself (set aside, new money or
+  /// release). The whole ledger is re-checked, so an edit that would leave a
+  /// wallet negative or savings above the wallet is refused.
+  Future<void> updateSavingsEntry({
+    required String entryId,
+    required String walletId,
+    required double amount,
+    required DateTime date,
+    required SavingsEntryType type,
+    required bool newMoney,
+    String note = '',
+  }) async {
+    final existing = _data.savings[entryId];
+    if (existing == null) throw FinanceException('Savings entry not found.');
+    if (existing.refId != null) {
+      throw FinanceException(
+        'This withdrawal was created by an expense. Edit that expense instead.',
+      );
+    }
+    if (amount <= 0) {
+      throw FinanceException('Amount must be greater than zero.');
+    }
+    if (!_data.wallets.containsKey(walletId)) {
+      throw FinanceException('Selected wallet was not found.');
+    }
+    final next = _data.copy();
+    next.savings[entryId] = SavingsEntry(
+      id: existing.id,
+      walletId: walletId,
+      amount: _round(amount),
+      type: type,
+      dateMs: date.millisecondsSinceEpoch,
+      createdAtMs: existing.createdAtMs,
+      note: note.trim(),
+      newMoney: type == SavingsEntryType.deposit && newMoney,
+    );
+    await _commit(next);
+  }
+
   Future<void> deleteSavingsEntry(String entryId) async {
     final entry = _data.savings[entryId];
     if (entry == null) throw FinanceException('Savings entry not found.');

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_strings.dart';
+import 'daylee_mark.dart';
 
 /// The DayLee mark.
 class AppLogo extends StatelessWidget {
@@ -42,15 +43,6 @@ class AppIconImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(size * radiusFactor),
-      child: Image.asset(
-        'assets/images/logo.png',
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.high,
-      ),
-    );
+    return DayLeeMark(size: size);
   }
 }

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/nav/nav_config.dart';
 import 'package:hive/hive.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
@@ -55,10 +56,6 @@ class ProfileController extends GetxController {
   final cycleStartDay = 25.obs;
   final transactionCategories = <String>[].obs;
 
-  final themePreference = AppThemePreference.system.obs;
-  final accentColorValue = 0.obs;
-  final fontScale = 1.0.obs;
-  final uiDensityPreference = UiDensityPreference.comfortable.obs;
 
   final pinLockEnabled = false.obs;
   final useBiometrics = true.obs;
@@ -163,6 +160,7 @@ class ProfileController extends GetxController {
   }
 
   Future<void> pickProfilePhoto() async {
+    AppLockPolicy.expectExternal();
     final photo = await _imagePicker.pickImage(
       source: ImageSource.gallery,
       maxWidth: 720,
@@ -196,49 +194,6 @@ class ProfileController extends GetxController {
   Future<void> removeProfilePhoto() async {
     profilePhotoBase64.value = '';
     await StorageService.setString('profile_photo_base64', '');
-  }
-
-  Future<void> setThemePreference(AppThemePreference preference) async {
-    themePreference.value = preference;
-    await StorageService.setString(
-      AppAppearance.themeModeKey,
-      AppAppearance.encodeThemePreference(preference),
-    );
-
-    if (preference == AppThemePreference.dark) {
-      await StorageService.setDarkMode(true);
-    } else if (preference == AppThemePreference.light) {
-      await StorageService.setDarkMode(false);
-    }
-
-    await _applyAppearance();
-  }
-
-  Future<void> setAccentColor(Color color) async {
-    final argb = color.toARGB32();
-    accentColorValue.value = argb;
-    await StorageService.setInt(AppAppearance.accentColorKey, argb);
-    await _applyAppearance();
-  }
-
-  Future<void> setFontScale(double value) async {
-    final next = value.clamp(0.9, 1.2).toDouble();
-    fontScale.value = next;
-    await StorageService.setDouble(AppAppearance.fontScaleKey, next);
-    await _applyAppearance();
-  }
-
-  Future<void> setUiDensity(UiDensityPreference value) async {
-    uiDensityPreference.value = value;
-    await StorageService.setString(
-      AppAppearance.uiDensityKey,
-      AppAppearance.encodeUiDensity(value),
-    );
-    await _applyAppearance();
-  }
-
-  Future<void> _applyAppearance() async {
-    AppAppearance.notifyAppearanceChanged();
   }
 
   Future<void> setNotificationsEnabled(bool value) async {
@@ -313,11 +268,9 @@ class ProfileController extends GetxController {
     return created;
   }
 
+  /// Removes one of your own categories. Built-in categories stay. Expenses
+  /// already saved keep the category name they were saved with.
   Future<bool> deleteCustomCategory(String category) async {
-    if (CategoryService.isDefault(CategoryService.normalize(category))) {
-      Get.snackbar('Category', 'Default categories cannot be deleted.');
-      return false;
-    }
     final ok = await CategoryService.removeCustom(category);
     _loadTransactionCategories();
     return ok;
@@ -386,6 +339,7 @@ class ProfileController extends GetxController {
     required String content,
     required String extension,
   }) async {
+    AppLockPolicy.expectExternal();
     final path = await FilePicker.platform.saveFile(
       dialogTitle: dialogTitle,
       fileName: fileName,
@@ -394,28 +348,6 @@ class ProfileController extends GetxController {
       bytes: Uint8List.fromList(utf8.encode(content)),
     );
     return path != null;
-  }
-
-  Future<void> exportMonthlyExpensesCsv() async {
-    try {
-      final cycleId = _moneyRepo.currentMonthId;
-      final csv = _moneyRepo.buildMonthlyExpenseCsv(monthId: cycleId);
-      final stamp = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
-      final saved = await _saveFile(
-        dialogTitle: 'Save finance report',
-        fileName: 'daylee_expenses_${cycleId}_$stamp.csv',
-        content: csv,
-        extension: 'csv',
-      );
-      if (saved) {
-        Get.snackbar(
-          'Export complete',
-          'Report for ${_moneyRepo.cycleLabelFromId(cycleId)} saved.',
-        );
-      }
-    } catch (_) {
-      Get.snackbar('Export failed', 'Could not export the expenses CSV.');
-    }
   }
 
   Future<void> backupAllDataToDocuments() async {
@@ -443,6 +375,7 @@ class ProfileController extends GetxController {
 
   Future<void> restoreDataFromBackupFile() async {
     try {
+      AppLockPolicy.expectExternal();
       final picked = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['json'],
@@ -546,15 +479,23 @@ class ProfileController extends GetxController {
 
     for (final boxName in _managedBoxNames) {
       final box = HiveService.box(boxName);
-      await box.clear();
-
       final boxData = rawBoxes[boxName];
+      // Backups made before a section existed must not wipe that section.
       if (boxData is! Map) continue;
+      await box.clear();
 
       for (final entry in boxData.entries) {
         await box.put(entry.key, _fromJsonSafe(entry.value));
       }
     }
+
+    // Settings that describe this install, not the data: a backup from an
+    // older version must not bring the intro tour back or reset the bar.
+    const keep = ['onboarding_done_v1', 'first_launch_checked_v1', 'nav_tabs_v1'];
+    final kept = <String, Object?>{
+      for (final k in keep)
+        if (StorageService.getKeys().contains(k)) k: StorageService.getValue(k),
+    };
 
     final existingKeys = StorageService.getKeys();
     for (final key in existingKeys) {
@@ -574,6 +515,13 @@ class ProfileController extends GetxController {
         await StorageService.setValue(key, value);
       }
     }
+
+    for (final e in kept.entries) {
+      if (e.key == 'nav_tabs_v1' && rawPreferences.containsKey(e.key)) continue;
+      await StorageService.setValue(e.key, e.value);
+    }
+    await StorageService.setBool('onboarding_done_v1', true);
+    NavConfig.changes.value++;
 
     return true;
   }
@@ -665,35 +613,6 @@ class ProfileController extends GetxController {
     cycleStartDay.value = _moneyRepo.cycleStartDay;
     _loadTransactionCategories();
 
-    final legacyIsDark = StorageService.isDarkMode;
-    themePreference.value = AppAppearance.parseThemePreference(
-      StorageService.getString(
-        AppAppearance.themeModeKey,
-        fallback: legacyIsDark
-            ? AppAppearance.encodeThemePreference(AppThemePreference.dark)
-            : AppAppearance.encodeThemePreference(AppThemePreference.system),
-      ),
-    );
-
-    accentColorValue.value = StorageService.getInt(
-      AppAppearance.accentColorKey,
-      fallback: AppAppearance.accentPresets.first.toARGB32(),
-    );
-
-    fontScale.value = StorageService.getDouble(
-      AppAppearance.fontScaleKey,
-      fallback: 1.0,
-    ).clamp(0.9, 1.2).toDouble();
-
-    uiDensityPreference.value = AppAppearance.parseUiDensity(
-      StorageService.getString(
-        AppAppearance.uiDensityKey,
-        fallback: AppAppearance.encodeUiDensity(
-          UiDensityPreference.comfortable,
-        ),
-      ),
-    );
-
     pinLockEnabled.value = StorageService.getBool(AppLockPolicy.enabledKey);
     useBiometrics.value = StorageService.getBool(
       AppLockPolicy.useBiometricsKey,
@@ -715,5 +634,7 @@ class ProfileController extends GetxController {
     HiveService.moneySourceBox,
     HiveService.moneyMetaBox,
     HiveService.prayerReminderBox,
+    HiveService.wishlistBox,
+    HiveService.tasksBox,
   ];
 }

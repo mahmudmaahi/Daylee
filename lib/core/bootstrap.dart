@@ -1,11 +1,15 @@
 import 'package:get/get.dart';
 
-import '../core/router/app_router.dart';
+import '../core/nav/nav_config.dart';
+import '../features/dashboard/controllers/dashboard_controller.dart';
+import '../features/prayer_reminder/controllers/prayer_controller.dart';
+import '../features/shell/shell_controller.dart';
 import '../data/repositories/prayer_repository.dart';
 import '../data/services/notification_center.dart';
 import '../data/services/notification_service.dart';
 import '../data/services/prayer_notification_service.dart';
 import '../data/services/storage_service.dart';
+import '../data/services/task_reminder_service.dart';
 import '../data/services/weather_service.dart';
 import '../data/services/location_service.dart';
 
@@ -20,19 +24,40 @@ class AppBootstrap {
   static Future<void> afterFirstFrame() async {
     NotificationService.onTap = (payload) {
       if (payload == 'prayer') {
-        Get.toNamed(AppRoutes.prayer);
+        ShellController.open(AppTab.prayer);
       } else if (payload == 'finance') {
-        Get.toNamed(AppRoutes.money);
+        ShellController.open(AppTab.finance);
+      } else if (payload == 'tasks') {
+        ShellController.open(AppTab.tasks);
       }
     };
     await NotificationService.initialize();
     await resync(force: true);
   }
 
+  /// Re-reads the phone's position (throttled) and, when it is somewhere new,
+  /// refreshes weather, prayer times and every scheduled reminder.
+  static Future<void> syncLocation({bool force = false}) async {
+    if (!LocationService.enabled) return;
+    final moved = await LocationService.autoSync(force: force);
+    if (!moved) return;
+    await WeatherService.load(force: true);
+    if (Get.isRegistered<DashboardController>()) {
+      Get.find<DashboardController>().refreshAll();
+    }
+    if (Get.isRegistered<PrayerController>()) {
+      Get.find<PrayerController>().refreshTimes();
+    }
+    await resync(force: true, skipLocation: true);
+  }
+
   /// Rebuilds all scheduled notifications. Called on start and whenever the
   /// app returns to the foreground (so the rolling prayer-time window keeps
   /// moving forward and changed permissions are picked up).
-  static Future<void> resync({bool force = false}) async {
+  static Future<void> resync({
+    bool force = false,
+    bool skipLocation = false,
+  }) async {
     if (_running) return;
     final last = _lastSync;
     if (!force && last != null && DateTime.now().difference(last).inMinutes < 5) {
@@ -40,6 +65,11 @@ class AppBootstrap {
     }
     _running = true;
     try {
+      if (!skipLocation && LocationService.enabled) {
+        // Quietly follow the phone: new city -> new prayer times and weather.
+        final moved = await LocationService.autoSync(force: force);
+        if (moved) await WeatherService.load(force: true);
+      }
       if (NotificationCenter.masterEnabled) {
         if (!StorageService.getBool('notif_permission_asked')) {
           await NotificationService.requestPermission();
@@ -47,12 +77,15 @@ class AppBootstrap {
         }
         await PrayerNotificationService.syncAll(
           customPrayers: Get.find<PrayerRepository>().getAllPrayers(),
-          muteAll: StorageService.getBool('prayer_mute_all_v1'),
+          // No prayer section in the bar = no prayer reminders at all.
+          muteAll: StorageService.getBool('prayer_mute_all_v1') ||
+              !NavConfig.prayerEnabled,
         );
       } else {
         await NotificationService.cancelAll();
       }
       await NotificationCenter.syncDailyReminder();
+      if (NotificationCenter.masterEnabled) await TaskReminderService.syncAll();
       _lastSync = DateTime.now();
 
       if (LocationService.enabled) {

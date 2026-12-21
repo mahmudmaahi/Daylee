@@ -21,6 +21,7 @@ class _AppLockScreenState extends State<AppLockScreen>
     with SingleTickerProviderStateMixin {
   bool _isAuthenticating = false;
   bool _hasFailed = false;
+  bool _unsupported = false;
   late final AnimationController _animController;
 
   @override
@@ -52,29 +53,24 @@ class _AppLockScreenState extends State<AppLockScreen>
 
     final isSupported = await AuthService.isDeviceAuthenticationAvailable();
     if (!isSupported) {
-      await StorageService.setBool(AppLockPolicy.enabledKey, false);
+      // Never switch the lock off by itself: that would let anyone in. Tell
+      // the owner and let them turn it off on purpose.
       if (!mounted) return;
-      Get.snackbar('Security', 'Device authentication is not available.');
-      _resumeToLastRoute();
+      setState(() => _unsupported = true);
       return;
     }
-
-    final biometricAllowed = StorageService.getBool(
-      AppLockPolicy.useBiometricsKey,
-      fallback: true,
-    );
-
-    final canCheckBiometrics = await AuthService.hasBiometrics();
-    final biometricOnly = biometricAllowed && canCheckBiometrics && !preferPin;
 
     setState(() {
       _isAuthenticating = true;
       _hasFailed = false;
+      _unsupported = false;
     });
 
+    // One system prompt that offers fingerprint / face first and the phone's
+    // PIN, pattern or password as its own fallback. (Forcing "biometric only"
+    // broke phones without an enrolled fingerprint and left no way in.)
     final success = await AuthService.authenticate(
       localizedReason: 'Authenticate to unlock DayLee',
-      biometricOnly: biometricOnly,
     );
 
     if (!mounted) return;
@@ -95,9 +91,11 @@ class _AppLockScreenState extends State<AppLockScreen>
   }
 
   void _resumeToLastRoute() {
-    final previous = Get.previousRoute;
-    if (previous.isNotEmpty && previous != AppRoutes.lock) {
-      Get.back();
+    // Opened on top of the app (coming back from the background): just close.
+    // Opened as the first screen (cold start): there is nothing under it, so
+    // go to where the owner was.
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
       return;
     }
 
@@ -210,13 +208,23 @@ class _AppLockScreenState extends State<AppLockScreen>
                             ),
                           ),
                           const SizedBox(height: AppSpacing.sm),
-                          TextButton.icon(
-                            onPressed: _isAuthenticating
-                                ? null
-                                : () => _unlock(preferPin: true),
-                            icon: const Icon(Icons.pin_rounded),
-                            label: const Text('Use PIN instead'),
-                          ),
+
+                          if (_unsupported) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              'This phone has no screen lock set up, so DayLee cannot check it is you. '
+                              'Set a PIN, pattern or fingerprint in the phone settings, or turn the lock off.',
+                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                              textAlign: TextAlign.center,
+                            ),
+                            TextButton(
+                              onPressed: () async {
+                                await StorageService.setBool(AppLockPolicy.enabledKey, false);
+                                _resumeToLastRoute();
+                              },
+                              child: const Text('Turn off app lock'),
+                            ),
+                          ],
                           if (_hasFailed) ...[
                             const SizedBox(height: AppSpacing.sm),
                             Text(

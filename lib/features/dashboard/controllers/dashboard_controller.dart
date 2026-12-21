@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/bootstrap.dart';
+import '../../../core/nav/nav_config.dart';
 import '../../../core/utils/date_helper.dart';
 import '../../../data/repositories/money_repository.dart';
 import '../../../data/services/location_service.dart';
@@ -39,6 +41,14 @@ class DashboardController extends GetxController {
   final nextPrayer = Rxn<PrayerTimeEntry>();
   final currentPrayer = Rxn<PrayerTimeEntry>();
   final todayPrayers = <PrayerTimeEntry>[].obs;
+
+  /// Every time of today including sunrise and sunset.
+  final todayAll = <PrayerTimeEntry>[].obs;
+  final prayerStatus = Rxn<PrayerStatus>();
+
+  /// False when the Prayers section is switched off: nothing prayer related
+  /// is shown on Home.
+  final prayerOn = NavConfig.prayerEnabled.obs;
   final nowMs = DateTime.now().millisecondsSinceEpoch.obs;
 
   Worker? _revisionWorker;
@@ -51,15 +61,23 @@ class DashboardController extends GetxController {
     super.onInit();
     refreshAll();
     _revisionWorker = ever(_repo.revision, (_) => refreshMoney());
-    _ticker = Timer.periodic(const Duration(seconds: 30), (_) {
+    // One tick a second keeps the prayer countdown live.
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       nowMs.value = DateTime.now().millisecondsSinceEpoch;
-      _refreshPrayer();
+      if (prayerOn.value) _refreshPrayer();
     });
+    NavConfig.changes.addListener(_onNavChanged);
     loadWeather();
+  }
+
+  void _onNavChanged() {
+    prayerOn.value = NavConfig.prayerEnabled;
+    if (prayerOn.value) _refreshPrayer();
   }
 
   @override
   void onClose() {
+    NavConfig.changes.removeListener(_onNavChanged);
     _revisionWorker?.dispose();
     _ticker?.cancel();
     super.onClose();
@@ -68,6 +86,7 @@ class DashboardController extends GetxController {
   Future<void> refreshAll({bool forceWeather = false}) async {
     _updateGreeting();
     refreshMoney();
+    if (forceWeather) await AppBootstrap.syncLocation(force: true);
     _refreshPrayer();
     await loadWeather(force: forceWeather);
   }
@@ -138,20 +157,34 @@ class DashboardController extends GetxController {
     if (access == LocationAccess.granted) {
       weatherStatus.value = WeatherStatus.loading;
       await loadWeather(force: true);
-      _refreshPrayer(); // prayer times use the new location too
+      reloadPrayerTimes(); // prayer times use the new location too
     }
     return access;
   }
 
   // ── Prayer ──────────────────────────────────────────────────
 
+  int _prayerDay = -1;
+
   void _refreshPrayer() {
     final now = DateTime.now();
-    todayPrayers.assignAll(
-      PrayerTimesService.forDate(now).where((e) => e.key.isPrayer),
-    );
-    nextPrayer.value = PrayerTimesService.next(now: now);
-    currentPrayer.value = PrayerTimesService.current(now: now);
+    // The day's list only changes at midnight (or when settings change).
+    if (_prayerDay != now.day || todayAll.isEmpty) {
+      _prayerDay = now.day;
+      final all = PrayerTimesService.forDate(now);
+      todayAll.assignAll(all);
+      todayPrayers.assignAll(all.where((e) => e.key.isPrayer));
+    }
+    final status = PrayerTimesService.status(now: now);
+    prayerStatus.value = status;
+    nextPrayer.value = status.next;
+    currentPrayer.value = status.current;
+  }
+
+  /// Re-reads times after location or calculation settings changed.
+  void reloadPrayerTimes() {
+    _prayerDay = -1;
+    _refreshPrayer();
   }
 
   Duration? get untilNextPrayer {

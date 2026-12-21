@@ -370,6 +370,27 @@ class MoneyController extends GetxController {
     return 'Released to spendable money';
   });
 
+  Future<bool> updateSavings({
+    required String entryId,
+    required String walletId,
+    required double amount,
+    required DateTime date,
+    required SavingsEntryType type,
+    required bool newMoney,
+    String note = '',
+  }) => _run(() async {
+    await _repo.updateSavingsEntry(
+      entryId: entryId,
+      walletId: walletId,
+      amount: amount,
+      date: date,
+      type: type,
+      newMoney: newMoney,
+      note: note,
+    );
+    return 'Savings entry updated';
+  });
+
   Future<bool> deleteSavingsEntry(String id) => _run(() async {
     await _repo.deleteSavingsEntry(id);
     return 'Savings entry deleted';

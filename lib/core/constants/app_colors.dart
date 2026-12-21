@@ -6,20 +6,20 @@ class AppColors {
   AppColors._();
 
   // ── Core Brand / Gradient ──────────────────────────────────
-  static const Color primary = Color(0xFF6C2BD9);
-  static const Color accentPink = Color(0xFFEC4899);
-  static const Color primaryLight = Color(0xFF8B5CF6);
-  static const Color primaryDark = Color(0xFF5B21B6);
+  static const Color primary = Color(0xFF059669);
+  static const Color accentPink = Color(0xFFA3E635);
+  static const Color primaryLight = Color(0xFF34D399);
+  static const Color primaryDark = Color(0xFF065F46);
   static const Color secondary = accentPink;
   static const Color tertiary = Color(0xFF94A3B8);
 
   // ── Requested Background System ────────────────────────────
-  static const Color darkBackground = Color(0xFF0B0F1A);
-  static const Color darkSurface = Color(0xFF121826);
-  static const Color darkCard = Color(0xFF1A1F2E);
+  static const Color darkBackground = Color(0xFF08130F);
+  static const Color darkSurface = Color(0xFF0E1D17);
+  static const Color darkCard = Color(0xFF14261F);
 
   // ── Light Surface System (for light mode compatibility) ───
-  static const Color lightBackground = Color(0xFFF8FAFC);
+  static const Color lightBackground = Color(0xFFF3FAF6);
   static const Color lightSurface = Color(0xFFFFFFFF);
   static const Color lightCard = Color(0xFFF1F5F9);
 
@@ -32,8 +32,8 @@ class AppColors {
   static const Color lightTextHint = Color(0xFF64748B);
 
   // ── Borders ────────────────────────────────────────────────
-  static const Color darkBorder = Color(0xFF273245);
-  static const Color lightBorder = Color(0xFFE2E8F0);
+  static const Color darkBorder = Color(0xFF223A30);
+  static const Color lightBorder = Color(0xFFD9EAE1);
 
   // ── Semantic / Status ──────────────────────────────────────
   static const Color success = Color(0xFF22C55E);
@@ -51,13 +51,13 @@ class AppColors {
   static const LinearGradient cardGradientDark = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF1F2435), Color(0xFF151C2A)],
+    colors: [Color(0xFF173027), Color(0xFF102019)],
   );
 
   static const LinearGradient cardGradientLight = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFF8FAFC), Color(0xFFEFF4FF)],
+    colors: [Color(0xFFF7FCF9), Color(0xFFEAF6EF)],
   );
 
   // ── Premium Balance Gradient ───────────────────────────────
@@ -66,11 +66,11 @@ class AppColors {
   static const LinearGradient balanceRefinedGradient = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xFF7C3AED), Color(0xFFD946EF)],
+    colors: [Color(0xFF059669), Color(0xFF22C57E)],
   );
 
   // ── Finance Chart Palette ─────────────────────────────────
-  static const Color chartPrimaryPurple = Color(0xFF8B5CF6);
+  static const Color chartPrimaryPurple = Color(0xFF34D399);
   static const Color chartSoftBlue = Color(0xFF7DA7D9);
   static const Color chartWarmYellow = Color(0xFFD4A860);
   static const Color chartSoftGreen = Color(0xFF6BBF98);

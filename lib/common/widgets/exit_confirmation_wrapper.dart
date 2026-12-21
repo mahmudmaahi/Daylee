@@ -39,11 +39,11 @@ class ExitConfirmationWrapper extends StatelessWidget {
                 content: const Text('Are you sure you want to close the app?'),
                 actions: [
                   TextButton(
-                    onPressed: () => Get.back(result: false),
+                    onPressed: () => Navigator.of(context).pop(false),
                     child: const Text('Cancel'),
                   ),
                   FilledButton(
-                    onPressed: () => Get.back(result: true),
+                    onPressed: () => Navigator.of(context).pop(true),
                     child: const Text('Exit'),
                   ),
                 ],

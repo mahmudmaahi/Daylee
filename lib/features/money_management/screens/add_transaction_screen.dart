@@ -88,36 +88,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     });
   }
 
-  Future<void> _addCategory() async {
-    final ctrl = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('New category'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'e.g. Groceries'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(ctrl.text),
-            child: const Text('Add'),
-          ),
-        ],
-      ),
-    );
-    ctrl.dispose();
-    if (name == null) return;
-    final created = await CategoryService.addCustom(name);
-    if (created != null && mounted) setState(() => _category = created);
-  }
-
   Future<void> _save() async {
     final amount = CurrencyHelper.parse(_amountCtrl.text);
     if (amount <= 0) {
@@ -152,7 +122,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           );
     if (!mounted) return;
     if (ok) {
-      Get.back();
+      // Navigator, not Get.back(): Get.back() only dismisses an open
+      // snackbar (the "Done" toast) and would leave this page on screen.
+      Navigator.of(context).pop();
     } else {
       setState(() => _saving = false);
     }
@@ -169,7 +141,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
     if (!ok) return;
     final done = await _money.deleteTransaction(e.id);
-    if (done && mounted) Get.back();
+    if (done && mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -311,7 +283,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            _Label('Category'),
+            _Label(_isExpense ? 'Category' : 'Source'),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -326,12 +298,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       color: CategoryService.color(c),
                     ),
                     label: Text(CategoryService.label(c)),
-                  ),
-                if (_isExpense)
-                  ActionChip(
-                    avatar: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('New'),
-                    onPressed: _addCategory,
                   ),
               ],
             ),

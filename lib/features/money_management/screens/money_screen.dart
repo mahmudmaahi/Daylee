@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
-import '../../../common/widgets/app_bottom_nav.dart';
 import '../../../common/widgets/app_card.dart';
 import '../../../common/widgets/app_global_header.dart';
 import '../../../common/widgets/app_sheet.dart';
@@ -25,12 +24,12 @@ import 'finance_sheets.dart';
 class MoneyScreen extends StatefulWidget {
   const MoneyScreen({
     super.key,
-    this.initialPageIndex = 0,
-    this.currentNavIndex = 2,
+    this.initialPageIndex,
   });
 
-  final int initialPageIndex;
-  final int currentNavIndex;
+  /// Page to open on (Overview, Wallets, Transfers, Savings). Null keeps the
+  /// page that was last selected.
+  final int? initialPageIndex;
 
   @override
   State<MoneyScreen> createState() => _MoneyScreenState();
@@ -45,7 +44,8 @@ class _MoneyScreenState extends State<MoneyScreen> {
     // Open on the tab the route asked for, but only once: later rebuilds
     // (theme change, ...) must not snap the user back.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) controller.setPageIndex(widget.initialPageIndex);
+      final page = widget.initialPageIndex;
+      if (mounted && page != null) controller.setPageIndex(page);
     });
   }
 
@@ -53,8 +53,7 @@ class _MoneyScreenState extends State<MoneyScreen> {
   Widget build(BuildContext context) {
 
     return Scaffold(
-      appBar: const AppGlobalHeader(showBottomDivider: true),
-      bottomNavigationBar: AppBottomNav(currentIndex: widget.currentNavIndex),
+      appBar: const AppGlobalHeader(title: 'Finance'),
       floatingActionButton: Obx(() {
         final page = controller.selectedPageIndex.value;
         return FloatingActionButton.extended(
@@ -270,11 +269,12 @@ class _Pill extends StatelessWidget {
   }
 }
 
-EdgeInsets _pagePadding() => const EdgeInsets.fromLTRB(
+/// Leaves room under the page for the floating navigation bar.
+EdgeInsets _pagePadding(BuildContext context) => EdgeInsets.fromLTRB(
   AppSpacing.lg,
   AppSpacing.xs,
   AppSpacing.lg,
-  96,
+  MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
 );
 
 // ── Overview ──────────────────────────────────────────────────
@@ -290,7 +290,7 @@ class _OverviewPage extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () async => controller.refreshAll(),
       child: ListView(
-        padding: _pagePadding(),
+        padding: _pagePadding(context),
         children: [
           _HeroCard(controller: controller),
           const SizedBox(height: AppSpacing.md),
@@ -929,6 +929,10 @@ class _ActivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Obx(() => _build(context));
+  }
+
+  Widget _build(BuildContext context) {
     final theme = Theme.of(context);
     final items = controller.filteredTransactions;
     final categories = controller.cycleCategories;
@@ -1226,7 +1230,7 @@ class _WalletsPage extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () async => controller.refreshAll(),
       child: ListView(
-        padding: _pagePadding(),
+        padding: _pagePadding(context),
         children: [
           AppCard(
             child: Row(
@@ -1411,7 +1415,7 @@ class _TransfersPage extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () async => controller.refreshAll(),
       child: ListView(
-        padding: _pagePadding(),
+        padding: _pagePadding(context),
         children: [
           AppCard(
             child: Row(
@@ -1495,6 +1499,11 @@ class _TransferTile extends StatelessWidget {
             ),
           ),
           IconButton(
+            tooltip: 'Edit',
+            icon: const Icon(Icons.edit_outlined, size: 20),
+            onPressed: () => showTransferSheet(context, transfer: transfer),
+          ),
+          IconButton(
             tooltip: 'Delete',
             icon: const Icon(Icons.delete_outline_rounded, size: 20),
             onPressed: () async {
@@ -1532,7 +1541,7 @@ class _SavingsPage extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () async => controller.refreshAll(),
       child: ListView(
-        padding: _pagePadding(),
+        padding: _pagePadding(context),
         children: [
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -1681,6 +1690,7 @@ class _SavingsTile extends StatelessWidget {
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
+      onTap: entry.refId == null ? () => showSavingsSheet(context, edit: entry) : null,
       leading: CircleAvatar(
         backgroundColor: color.withValues(alpha: 0.14),
         child: Icon(
@@ -1704,6 +1714,12 @@ class _SavingsTile extends StatelessWidget {
               fontWeight: FontWeight.w800,
             ),
           ),
+          if (entry.refId == null)
+            IconButton(
+              tooltip: 'Edit',
+              icon: const Icon(Icons.edit_outlined, size: 20),
+              onPressed: () => showSavingsSheet(context, edit: entry),
+            ),
           if (entry.refId == null)
             IconButton(
               tooltip: 'Delete',

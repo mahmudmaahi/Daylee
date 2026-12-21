@@ -5,6 +5,7 @@ import '../../../common/widgets/app_sheet.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../controllers/money_controller.dart';
+import '../models/savings_entry.dart';
 import '../models/money_transfer.dart';
 import '../models/wallet.dart';
 
@@ -371,22 +372,26 @@ Future<void> showSavingsSheet(
   double? amount,
   String? walletId,
   String? note,
+  SavingsEntry? edit,
 }) {
   return showAppSheet<void>(
     context,
-    title: 'Savings',
+    title: edit == null ? 'Savings' : 'Edit savings entry',
     subtitle: 'Money tagged as savings is kept out of what you can spend.',
     builder: (_) => _SavingsForm(
       action: action,
       amount: amount,
       walletId: walletId,
       note: note,
+      edit: edit,
     ),
   );
 }
 
 class _SavingsForm extends StatefulWidget {
-  const _SavingsForm({required this.action, this.amount, this.walletId, this.note});
+  const _SavingsForm({required this.action, this.amount, this.walletId, this.note, this.edit});
+
+  final SavingsEntry? edit;
 
   final SavingsAction action;
   final double? amount;
@@ -409,13 +414,22 @@ class _SavingsFormState extends State<_SavingsForm> {
   void initState() {
     super.initState();
     _action = widget.action;
+    final e = widget.edit;
+    if (e != null) {
+      _action = e.type == SavingsEntryType.withdraw
+          ? SavingsAction.release
+          : (e.newMoney ? SavingsAction.newMoney : SavingsAction.setAside);
+      _date = DateTime.fromMillisecondsSinceEpoch(e.dateMs);
+    }
     final wallets = _money.wallets;
-    _walletId = widget.walletId ??
+    _walletId = widget.edit?.walletId ?? widget.walletId ??
         (wallets.firstWhereOrNull((w) => w.isOnline) ?? wallets.first).id;
     _amount = TextEditingController(
-      text: widget.amount == null ? '' : CurrencyHelper.input(widget.amount!),
+      text: widget.edit != null
+          ? CurrencyHelper.input(widget.edit!.amount)
+          : (widget.amount == null ? '' : CurrencyHelper.input(widget.amount!)),
     );
-    _note = TextEditingController(text: widget.note ?? '');
+    _note = TextEditingController(text: widget.edit?.note ?? widget.note ?? '');
   }
 
   @override
@@ -432,7 +446,20 @@ class _SavingsFormState extends State<_SavingsForm> {
       return;
     }
     setState(() => _saving = true);
-    final ok = _action == SavingsAction.release
+    final edit = widget.edit;
+    final ok = edit != null
+        ? await _money.updateSavings(
+            entryId: edit.id,
+            walletId: _walletId,
+            amount: amount,
+            date: _date,
+            type: _action == SavingsAction.release
+                ? SavingsEntryType.withdraw
+                : SavingsEntryType.deposit,
+            newMoney: _action == SavingsAction.newMoney,
+            note: _note.text,
+          )
+        : _action == SavingsAction.release
         ? await _money.withdrawSavings(
             walletId: _walletId,
             amount: amount,
@@ -532,7 +559,7 @@ class _SavingsFormState extends State<_SavingsForm> {
           width: double.infinity,
           child: FilledButton(
             onPressed: _saving ? null : _save,
-            child: Text(button),
+            child: Text(widget.edit == null ? button : 'Save changes'),
           ),
         ),
       ],

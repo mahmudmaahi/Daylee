@@ -19,8 +19,12 @@ class AppInfo {
   /// Monotonic build number (Android `versionCode`), e.g. `1`.
   static String get buildNumber => _build;
 
-  /// e.g. `v1.0.0 (1)`.
-  static String get versionLabel => 'v$_version ($_build)';
+  /// e.g. `v1.0.0`. The build number is for support and updates, not for show:
+  /// see [fullVersion].
+  static String get versionLabel => 'v$_version';
+
+  /// e.g. `1.0.0 (build 1)`.
+  static String get fullVersion => '$_version (build $_build)';
 
   static Future<void> load() async {
     try {

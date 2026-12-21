@@ -107,6 +107,8 @@ class PrayerNotificationService {
             body: '${entry.name} prayer is at $clock. Time to get ready.',
             when: entry.time.subtract(Duration(minutes: lead)),
             payload: 'prayer',
+            // Gone the moment the prayer time arrives.
+            timeout: Duration(minutes: lead),
           );
           if (ok) count++;
         }
@@ -143,6 +145,9 @@ class PrayerNotificationService {
         when: when,
         repeat: repeat,
         payload: 'prayer',
+        // Clears five minutes after the reminder's own time.
+        timeout: Duration(minutes: prayer.reminderMinutesBefore) +
+            NotificationService.defaultTimeout,
       );
       if (ok) count++;
     }

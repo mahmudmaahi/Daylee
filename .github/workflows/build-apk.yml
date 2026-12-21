@@ -24,6 +24,27 @@ jobs:
           channel: stable
           cache: true
 
+      # A stable signing key is what lets a new APK install OVER the old one
+      # (keeping all app data). Add these repository secrets once:
+      #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
+      - name: Restore release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::No signing secrets set - building with the debug key. Updates will NOT install over a differently signed app."
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > android/app/daylee-release.jks
+          {
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=${KEY_ALIAS:-daylee}"
+            echo "storeFile=app/daylee-release.jks"
+          } > android/key.properties
+
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test

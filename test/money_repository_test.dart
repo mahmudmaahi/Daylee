@@ -4,6 +4,7 @@ import 'package:daylee/data/repositories/money_repository.dart';
 import 'package:daylee/data/services/hive_service.dart';
 import 'package:daylee/data/services/storage_service.dart';
 import 'package:daylee/features/money_management/models/money_transaction.dart';
+import 'package:daylee/features/money_management/models/savings_entry.dart';
 import 'package:daylee/features/money_management/models/money_transfer.dart';
 import 'package:daylee/features/money_management/models/wallet.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -471,5 +472,60 @@ void main() {
       await repo.init();
       expect(repo.getTransactions().length, before);
     });
+  });
+
+  test('a savings entry can be edited and the balances follow', () async {
+    final online = await bank();
+    await repo.addTransaction(
+      type: MoneyTransactionType.income,
+      walletId: online.id,
+      amount: 5000,
+      category: 'allowance',
+      date: inCycle,
+    );
+    await repo.addSavingsDeposit(
+      walletId: online.id,
+      amount: 1000,
+      date: inCycle,
+    );
+    expect(repo.getWalletById(online.id)!.spendable, 4000);
+
+    final entry = repo.getSavingsEntries().single;
+    await repo.updateSavingsEntry(
+      entryId: entry.id,
+      walletId: online.id,
+      amount: 1500,
+      date: inCycle,
+      type: SavingsEntryType.deposit,
+      newMoney: false,
+    );
+    expect(repo.totalSavings, 1500);
+    expect(repo.getWalletById(online.id)!.spendable, 3500);
+
+    // Turning it into new money adds to the wallet instead of taking from it.
+    await repo.updateSavingsEntry(
+      entryId: entry.id,
+      walletId: online.id,
+      amount: 1500,
+      date: inCycle,
+      type: SavingsEntryType.deposit,
+      newMoney: true,
+    );
+    expect(repo.getWalletById(online.id)!.currentBalance, 6500);
+    expect(repo.getWalletById(online.id)!.spendable, 5000);
+
+    // An edit that would break the ledger is refused and nothing changes.
+    await expectLater(
+      repo.updateSavingsEntry(
+        entryId: entry.id,
+        walletId: online.id,
+        amount: 999999,
+        date: inCycle,
+        type: SavingsEntryType.deposit,
+        newMoney: false,
+      ),
+      throwsA(isA<FinanceException>()),
+    );
+    expect(repo.totalSavings, 1500);
   });
 }

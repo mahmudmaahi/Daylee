@@ -6,7 +6,7 @@ issue_tracker: https://github.com/mahmudmaahi/Daylee/issues
 
 # Single source of truth for the app version: <name>+<build number>.
 # Use `dart run tool/bump_version.dart patch|minor|major` to change it.
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.9.2
@@ -47,6 +47,12 @@ dependencies:
   http: ^1.6.0
   adhan: ^2.0.0+1
   package_info_plus: ^9.0.1
+  url_launcher: ^6.3.2
+  open_filex: ^5.0.0
+  pdf: ^3.12.0
+  share_plus: ^12.0.2
+  video_player: ^2.10.1
+  path: ^1.9.1
 
 dev_dependencies:
   flutter_test:

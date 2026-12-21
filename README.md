@@ -4,12 +4,12 @@
 
 # DayLee
 
-**A private, offline-first daily companion: track every taka, never miss a prayer, check the weather.**
+**A private, offline-first daily companion: track every taka, finish your tasks, never miss a prayer, plan your wishes, check the weather.**
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.35-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Platform](https://img.shields.io/badge/platform-Android-3DDC84)](#getting-started)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.0-7C3AED)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.0-7C3AED)](CHANGELOG.md)
 
 </div>
 
@@ -26,20 +26,35 @@ there is no account, no server and no tracking.
 - **Savings** that are kept out of what you can spend: *set aside*, *add new money*, *release*. Overspending dips into savings only when needed, and says so.
 - **Cycle statement** (brought forward → received → spent → left) split by cash and online, daily spending chart, category breakdown, filters.
 - Safe-to-spend per day, daily average, and 80 % / 100 % **budget alerts**.
-- CSV export, JSON backup & restore.
+- **Export** any month as a formatted **PDF** or CSV, choosing whether to include allowance, spending and savings (share it without showing your savings).
+- JSON backup & restore.
+
+### ✅ Tasks
+- Due dates and times, **reminders**, **repeating** tasks (daily, weekdays, weekly, monthly), priorities and your own lists.
+- A **checklist** inside each task with progress, starring, search, swipe to finish or delete (with undo).
+- Today / Upcoming / All / Done views, a daily progress ring, and a Today card on Home.
+
+### 🎁 Wishlist
+- Wishes with **photos, videos, a product link** (title, picture and price are fetched from the link) and a price.
+- **Drag to set priority**, a tier (Must have / Want / Someday), saved-so-far progress and a target date with a per-day amount.
+- **Parts and options**: a PC wish can hold CPU, GPU, case…; a watch can hold straps. Every part has its own price and can be ticked in or out; the main list shows the total.
+- "Affordable now" hint from your free money, and mark-as-bought that can record the expense.
 
 ### 🕌 Prayer
 - **Offline prayer times** for your location (Karachi, MWL, Egyptian, Umm al-Qura, ISNA, Singapore, Turkey; Hanafi or Shafi'i Asr).
+- The **current prayer is highlighted** with a live countdown and progress bar; **sunrise and sunset** are shown.
+- Default method **Islamic Foundation Bangladesh** (Karachi 18°, Hanafi Asr). It is an approximation of the printed timetable; use the per-prayer minute adjustments to match it exactly.
 - Per-prayer **reminders** (before and at the time) and per-prayer **minute adjustments** to follow your local masjid.
 - **Custom reminders**: daily, weekly, selected days, monthly or once (jamaat, Tahajjud, Quran…).
 - A health card tells you when notifications or exact alarms are blocked.
 
 ### 🌤️ Weather (opt-in)
-Temperature, feels-like, humidity, rain chance and wind for your location, cached for offline use.
+A Google/Samsung-style page with an animated sky for each condition, hourly and 7-day forecast, sun arc, UV, pressure and more. Location **syncs automatically** and refreshes weather and prayer times when you move.
 
 ### 🏠 Home dashboard & more
-Left-to-spend hero, today's numbers, weather, next prayer, quick actions and recent activity. Light / dark / system theme,
-accent colour, font size and density, an animated splash screen, app lock (biometrics / device PIN), currency symbol.
+Left-to-spend hero, today's numbers, weather, prayer, tasks, quick actions and recent activity in a modern design with a
+**floating glass navigation bar**. You choose which sections the bar shows (max 6) in Settings: a non-Muslim user can simply
+turn Prayers off. Follows the system light/dark mode. A first-run **animated tour**, app lock (biometrics / device PIN), currency symbol.
 
 ## Privacy
 
@@ -48,12 +63,30 @@ accent colour, font size and density, an animated splash screen, app lock (biome
   coordinates sent to the weather service below.
 - Network calls (only when location is enabled): [Open-Meteo](https://open-meteo.com) for weather and
   [BigDataCloud](https://www.bigdatacloud.com) for the city name.
+- Checking for updates contacts the GitHub Releases API (only when you tap it or the app checks), and adding a product link to
+  a wish fetches that page to read its title, picture and price.
 
 ## Getting started
 
 ### Install the APK (Android)
 Download the latest `daylee-<version>.apk` from the [Releases](https://github.com/mahmudmaahi/Daylee/releases) page, open it on your Android phone and
-allow "Install unknown apps" when asked. The installed version is shown in **Profile → About**.
+allow "Install unknown apps" when asked. The installed version is shown in **Settings → About**.
+
+### Updating without losing data
+From 1.1.0 onwards the app updates itself: **Settings → App update → Check**, then *Update*. It downloads the new APK and
+Android installs it over the old one, **keeping all your data**. This works because every release is signed with the same key
+and has a higher build number.
+
+**Coming from 1.0.0.** The 1.0.0 APK in `dist/` was signed with this computer's Android debug key, and the 1.1.0 APK built
+here uses the **same key**, so you can simply open `daylee-1.1.0+2.apk` and tap *Update*. Your data stays. If Android instead
+says the app "conflicts with an existing package" (the installed copy came from a different build machine, e.g. a GitHub
+Actions APK), nothing was changed; do this once:
+
+1. In the **old** app: Settings → Backup & Restore → **Create Backup Now** and keep the `.json` file safe.
+2. Uninstall the old app, install 1.1.0.
+3. Finish the intro, then Settings → Backup & Restore → **Restore From Backup File**.
+
+Wishlist photos/videos are not part of the backup file. **Always make a backup before updating.**
 
 ### Build from source
 Requirements: [Flutter](https://docs.flutter.dev/get-started/install) 3.35+, JDK 17, Android SDK (for Android builds).
@@ -74,21 +107,41 @@ flutter analyze
 ./tool/build_apk.ps1         # Windows PowerShell
 ```
 
-By default the release is signed with the debug key so anyone can build it. For a distributable build create a keystore
-and `android/key.properties` (both are git-ignored):
+Releases are signed with the key in `android/key.properties` if it exists, otherwise with `~/.android/debug.keystore`.
+**Android only updates an app in place when the new APK has the same signing key and a higher build number**, so pick one key
+and keep using it. The 1.0.0 and 1.1.0 releases use the debug keystore of the build computer: **back up
+`~/.android/debug.keystore` (it is the identity of your installed app).** To use a dedicated key instead, create a keystore and
+`android/key.properties` (both git-ignored), but note that switching keys later needs the backup/restore steps above:
 
 ```properties
 storePassword=…
 keyPassword=…
 keyAlias=daylee
-storeFile=../daylee-release.jks
+storeFile=app/daylee-release.jks
 ```
 
-Keep that keystore safe: you need the **same** key to publish updates that install over an existing version.
+#### Signing in GitHub Actions
+GitHub Actions starts from a blank machine, so unless it is given your key its APKs get a random debug key and **cannot update
+an app installed from your local build**. The workflow in `.github/workflows/build-apk.yml` signs with your key when these
+repository secrets exist (Settings → Secrets and variables → Actions); for the 1.0.0 → 1.1.0 line use the debug keystore
+(`~/.android/debug.keystore`, alias `androiddebugkey`, password `android`):
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | the keystore, base64-encoded (`base64 -w0 debug.keystore`, or on Windows `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.android\debug.keystore"))`) |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore password (`android` for the debug keystore) |
+| `ANDROID_KEY_ALIAS` | the key alias (`androiddebugkey` for the debug keystore, or `daylee`) |
+
+Publish each release so the in-app updater can find it, in either of two ways (it checks both, the higher build wins):
+1. **`updates/` folder** in the public repository: add `updates/daylee-1.2.0+3.apk` (name = version + build). Keep only the
+   latest file there, because every APK committed stays in git history.
+2. **GitHub Release** with the `.apk` attached (named like `daylee-1.2.0+3.apk`).
+
+The check happens when you tap *Check* (not push or real time), and Android always shows its own "Update" confirmation.
 
 ## Versioning
 
-The version lives in one place — `version:` in [`pubspec.yaml`](pubspec.yaml) (`1.0.0+1` = name `1.0.0`, build `1`).
+The version lives in one place — `version:` in [`pubspec.yaml`](pubspec.yaml) (`1.1.0+2` = name `1.1.0`, build `2`). The build number must go up with every release or Android will refuse the update.
 
 ```bash
 dart run tool/bump_version.dart patch   # 1.0.0+1 -> 1.0.1+2  (also adds a CHANGELOG stub)
@@ -98,7 +151,7 @@ dart run tool/bump_version.dart build   # only increments the build number
 ```
 
 [Semantic Versioning](https://semver.org) is used and changes are listed in [CHANGELOG.md](CHANGELOG.md).
-The app reads its own version at runtime, so **Profile → About** always matches the APK you installed.
+The app reads its own version at runtime, so **Settings → About** always matches the APK you installed.
 
 ## Architecture
 
@@ -115,12 +168,16 @@ lib/
 │   └── services/              # storage, hive, notifications, prayer times,
 │                              # location, weather, categories
 └── features/
+    ├── shell/                 # floating nav bar + tab host
+    ├── onboarding/            # first-run tour
     ├── dashboard/             # home
     ├── money_management/      # wallets, transactions, transfers, savings
     ├── prayer_reminder/       # prayer times + custom reminders
-    ├── profile/               # settings, backup, about
+    ├── profile/               # settings, backup, export, updates, about
     ├── security/              # app lock
-    └── tasks/                 # placeholder for a future to-do module
+    ├── tasks/                 # to-dos, reminders, repeats, checklists
+    ├── weather/               # weather page + animated skies
+    └── wishlist/              # wishes, parts/options, media
 tool/                          # bump_version, build_apk
 test/                          # ledger unit tests
 ```

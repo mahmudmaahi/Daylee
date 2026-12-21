@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'core/bootstrap.dart';
-import 'core/constants/app_colors.dart';
 import 'core/constants/app_strings.dart';
 import 'core/security/app_lock_policy.dart';
 import 'core/router/app_router.dart';
@@ -42,8 +41,9 @@ class _DayleeAppState extends State<DayleeApp> with WidgetsBindingObserver {
 
     final onLockScreen = Get.currentRoute == AppRoutes.lock;
 
-    if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused ||
+    // `inactive` alone happens for a pulled-down shade or a system dialog; only
+    // really going to the background (paused / hidden) counts as leaving.
+    if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _didLeaveForeground = !onLockScreen;
       _rememberLastRoute();
@@ -57,6 +57,8 @@ class _DayleeAppState extends State<DayleeApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && _didLeaveForeground) {
       _didLeaveForeground = false;
 
+      // Back from a picker / permission dialog / share sheet we opened.
+      if (AppLockPolicy.takeExternalPass()) return;
       if (Get.currentRoute == AppRoutes.lock || _isLockVisible) return;
       if (!StorageService.getBool(AppLockPolicy.enabledKey)) return;
 
@@ -98,33 +100,6 @@ class _DayleeAppState extends State<DayleeApp> with WidgetsBindingObserver {
     return ValueListenableBuilder<int>(
       valueListenable: AppAppearance.appearanceListenable,
       builder: (context, _, _) {
-        final accentColor = Color(
-          StorageService.getInt(
-            AppAppearance.accentColorKey,
-            fallback: AppColors.primary.toARGB32(),
-          ),
-        );
-        final fontScale = StorageService.getDouble(
-          AppAppearance.fontScaleKey,
-          fallback: 1.0,
-        ).clamp(0.9, 1.2);
-        final density = AppAppearance.parseUiDensity(
-          StorageService.getString(
-            AppAppearance.uiDensityKey,
-            fallback: AppAppearance.encodeUiDensity(
-              UiDensityPreference.comfortable,
-            ),
-          ),
-        );
-        final themePreference = AppAppearance.parseThemePreference(
-          StorageService.getString(
-            AppAppearance.themeModeKey,
-            fallback: AppAppearance.encodeThemePreference(
-              AppThemePreference.system,
-            ),
-          ),
-        );
-
         return GetMaterialApp(
           title: AppStrings.appName,
           debugShowCheckedModeBanner: false,
@@ -137,19 +112,9 @@ class _DayleeAppState extends State<DayleeApp> with WidgetsBindingObserver {
           },
 
           // ── Theme ─────────────────────────────────────────────
-          theme: AppAppearance.buildTheme(
-            isDark: false,
-            accent: accentColor,
-            fontScale: fontScale,
-            density: density,
-          ),
-          darkTheme: AppAppearance.buildTheme(
-            isDark: true,
-            accent: accentColor,
-            fontScale: fontScale,
-            density: density,
-          ),
-          themeMode: AppAppearance.toThemeMode(themePreference),
+          theme: AppAppearance.buildTheme(isDark: false),
+          darkTheme: AppAppearance.buildTheme(isDark: true),
+          themeMode: ThemeMode.system,
 
           // ── Routing ───────────────────────────────────────────
           // Cold start: splash first, then the lock screen or Home.

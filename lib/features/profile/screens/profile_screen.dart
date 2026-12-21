@@ -5,15 +5,22 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image/image.dart' as img;
 
-import '../../../common/widgets/app_bottom_nav.dart';
 import '../../../common/widgets/app_card.dart';
 import '../../../common/widgets/app_global_header.dart';
 import '../../../common/widgets/app_logo.dart';
 import '../../../core/app_info.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/theme/app_appearance.dart';
+import '../../../core/nav/nav_config.dart';
+import '../../../data/services/update_service.dart';
+import '../../onboarding/onboarding_screen.dart';
+import 'export_sheet.dart';
+import 'nav_settings_sheet.dart';
+import 'update_flow.dart';
+import 'package:intl/intl.dart';
 import '../../../core/utils/currency_helper.dart';
+import '../../../data/services/category_service.dart';
 import '../../../data/services/location_service.dart';
 import '../controllers/profile_controller.dart';
 
@@ -23,36 +30,35 @@ class ProfileScreen extends GetView<ProfileController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppGlobalHeader(showBottomDivider: true),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
-      body: Obx(
-        () => ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
-          children: [
-            _ProfileHero(controller: controller),
-            const SizedBox(height: AppSpacing.lg),
-            _StatsSection(controller: controller),
-            const SizedBox(height: AppSpacing.lg),
-            _PersonalizationSection(controller: controller),
-            const SizedBox(height: AppSpacing.lg),
-            _NotificationSection(controller: controller),
-            const SizedBox(height: AppSpacing.lg),
-            _LocationSection(controller: controller),
-            const SizedBox(height: AppSpacing.lg),
-            _FinancePreferencesSection(controller: controller),
-            const SizedBox(height: AppSpacing.lg),
-            _SecuritySection(controller: controller),
-            const SizedBox(height: AppSpacing.lg),
-            _DataAccountSection(controller: controller),
-            const SizedBox(height: AppSpacing.lg),
-            const _AboutSection(),
-          ],
+      appBar: const AppGlobalHeader(title: 'Settings'),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.lg,
+          MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
         ),
+        children: [
+          _ProfileHero(controller: controller),
+          const SizedBox(height: AppSpacing.lg),
+          _StatsSection(controller: controller),
+          const SizedBox(height: AppSpacing.lg),
+          const _UpdateSection(),
+          const SizedBox(height: AppSpacing.lg),
+          const _NavSection(),
+          const SizedBox(height: AppSpacing.lg),
+          _NotificationSection(controller: controller),
+          const SizedBox(height: AppSpacing.lg),
+          _LocationSection(controller: controller),
+          const SizedBox(height: AppSpacing.lg),
+          _FinancePreferencesSection(controller: controller),
+          const SizedBox(height: AppSpacing.lg),
+          _SecuritySection(controller: controller),
+          const SizedBox(height: AppSpacing.lg),
+          _DataAccountSection(controller: controller),
+          const SizedBox(height: AppSpacing.lg),
+          const _AboutSection(),
+        ],
       ),
     );
   }
@@ -64,7 +70,9 @@ class _ProfileHero extends StatelessWidget {
   final ProfileController controller;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Obx(() => _content(context));
+
+  Widget _content(BuildContext context) {
     final theme = Theme.of(context);
     final imageProvider = _imageProviderFromStoredPhoto(
       controller.profilePhotoBase64.value,
@@ -313,7 +321,9 @@ class _StatsSection extends StatelessWidget {
   final ProfileController controller;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Obx(() => _content(context));
+
+  Widget _content(BuildContext context) {
     if (!controller.statsReady.value) {
       return _Section(
         title: 'Usage Stats',
@@ -374,143 +384,15 @@ class _StatsSection extends StatelessWidget {
   }
 }
 
-class _PersonalizationSection extends StatelessWidget {
-  const _PersonalizationSection({required this.controller});
-
-  final ProfileController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Section(
-      title: 'Personalization',
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Theme',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            SegmentedButton<AppThemePreference>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: AppThemePreference.light,
-                  label: Text('Light'),
-                ),
-                ButtonSegment(
-                  value: AppThemePreference.dark,
-                  label: Text('Dark'),
-                ),
-                ButtonSegment(
-                  value: AppThemePreference.system,
-                  label: Text('System'),
-                ),
-              ],
-              selected: {controller.themePreference.value},
-              onSelectionChanged: (selection) {
-                controller.setThemePreference(selection.first);
-              },
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Accent Color',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: AppAppearance.accentPresets
-                  .map((color) {
-                    final selected =
-                        controller.accentColorValue.value == color.toARGB32();
-                    return GestureDetector(
-                      onTap: () => controller.setAccentColor(color),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: selected
-                                ? Theme.of(context).colorScheme.onSurface
-                                : Colors.transparent,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                    );
-                  })
-                  .toList(growable: false),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Font size',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                Text('${(controller.fontScale.value * 100).round()}%'),
-              ],
-            ),
-            Slider(
-              value: controller.fontScale.value,
-              min: 0.9,
-              max: 1.2,
-              divisions: 6,
-              onChanged: controller.setFontScale,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'UI density',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            SegmentedButton<UiDensityPreference>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: UiDensityPreference.comfortable,
-                  label: Text('Comfortable'),
-                ),
-                ButtonSegment(
-                  value: UiDensityPreference.compact,
-                  label: Text('Compact'),
-                ),
-              ],
-              selected: {controller.uiDensityPreference.value},
-              onSelectionChanged: (selection) {
-                controller.setUiDensity(selection.first);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _NotificationSection extends StatelessWidget {
   const _NotificationSection({required this.controller});
 
   final ProfileController controller;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Obx(() => _content(context));
+
+  Widget _content(BuildContext context) {
     return _Section(
       title: 'Notifications',
       child: AppCard(
@@ -547,7 +429,9 @@ class _NotificationSection extends StatelessWidget {
                       await controller.setDailyReminderTime(picked);
                     }
                   },
-                  child: Text(controller.dailyReminderTime.value.format(context)),
+                  child: Text(
+                    controller.dailyReminderTime.value.format(context),
+                  ),
                 ),
               ),
             const Divider(height: AppSpacing.lg),
@@ -600,7 +484,9 @@ class _LocationSection extends StatelessWidget {
   final ProfileController controller;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Obx(() => _content(context));
+
+  Widget _content(BuildContext context) {
     return _Section(
       title: 'Weather & location',
       child: AppCard(
@@ -615,8 +501,9 @@ class _LocationSection extends StatelessWidget {
                     children: [
                       Text(
                         'Use my location',
-                        style: Theme.of(context).textTheme.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -626,7 +513,7 @@ class _LocationSection extends StatelessWidget {
                     ],
                   ),
                 ),
-                Switch.adaptive(
+                Switch(
                   value: controller.locationEnabled.value,
                   onChanged: (value) async {
                     final access = await controller.setLocationEnabled(value);
@@ -661,7 +548,9 @@ class _FinancePreferencesSection extends StatelessWidget {
   final ProfileController controller;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Obx(() => _content(context));
+
+  Widget _content(BuildContext context) {
     return _Section(
       title: 'Finance Preferences',
       child: AppCard(
@@ -724,26 +613,58 @@ class _FinancePreferencesSection extends StatelessWidget {
                 ),
               ],
             ),
+            Text(
+              'Add your own categories here. Built-in ones stay; your own can be '
+              'removed with the x. Past expenses keep their category name.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const SizedBox(height: AppSpacing.sm),
             Wrap(
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: controller.transactionCategories
-                  .map((category) {
-                    final isDefault = controller.isDefaultCategory(category);
-                    return Chip(
+                  .map(
+                    (category) => Chip(
+                      avatar: Icon(
+                        CategoryService.icon(category),
+                        size: 16,
+                        color: CategoryService.color(category),
+                      ),
                       label: Text(controller.displayCategory(category)),
-                      onDeleted: isDefault
+                      onDeleted: controller.isDefaultCategory(category)
                           ? null
-                          : () => controller.deleteCustomCategory(category),
-                    );
-                  })
+                          : () => _confirmDeleteCategory(context, controller, category),
+                    ),
+                  )
                   .toList(growable: false),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteCategory(
+    BuildContext context,
+    ProfileController controller,
+    String category,
+  ) async {
+    final name = controller.displayCategory(category);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text('Remove "$name"?'),
+        content: const Text(
+          'It will no longer appear when adding an expense. Expenses you already '
+          'saved in it keep their category.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Keep')),
+          FilledButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (yes == true) await controller.deleteCustomCategory(category);
   }
 
   Future<void> _showCycleSelector(
@@ -871,7 +792,9 @@ class _SecuritySection extends StatelessWidget {
   final ProfileController controller;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Obx(() => _content(context));
+
+  Widget _content(BuildContext context) {
     return _Section(
       title: 'Security',
       child: AppCard(
@@ -904,7 +827,9 @@ class _DataAccountSection extends StatelessWidget {
   final ProfileController controller;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Obx(() => _content(context));
+
+  Widget _content(BuildContext context) {
     final isSynced = controller.lastBackupAtMs.value > 0;
 
     return _Section(
@@ -915,8 +840,8 @@ class _DataAccountSection extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: AppSpacing.xs,
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs + 2,
               ),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppRadius.full),
@@ -927,16 +852,17 @@ class _DataAccountSection extends StatelessWidget {
                         .withValues(alpha: 0.14),
               ),
               child: Text(
-                'Sync status: ${controller.syncStatusLabel}',
+                'Backup: ${controller.syncStatusLabel}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
             _actionTile(
               context,
-              title: 'Export Data (CSV)',
-              subtitle: 'Export current cycle finance report',
-              onTap: controller.exportMonthlyExpensesCsv,
+              title: 'Export statement',
+              subtitle:
+                  'PDF or sheet: pick months, allowance, expenses, savings',
+              onTap: () => showExportSheet(context),
             ),
             const Divider(height: AppSpacing.lg),
             _actionTile(
@@ -1086,7 +1012,7 @@ class _AboutSection extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Version ${AppInfo.version} (build ${AppInfo.buildNumber})',
+                        'Version ${AppInfo.version}',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -1097,9 +1023,24 @@ class _AboutSection extends StatelessWidget {
             const Divider(height: AppSpacing.xl),
             ListTile(
               contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.slideshow_rounded),
+              title: const Text('Replay the welcome tour'),
+              subtitle: const Text('See how each part of DayLee works'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  fullscreenDialog: true,
+                  builder: (_) => const OnboardingScreen(replay: true),
+                ),
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.description_outlined),
               title: const Text('Open-source licenses'),
-              subtitle: const Text('DayLee is released under the Apache License 2.0'),
+              subtitle: const Text(
+                'DayLee is released under the Apache License 2.0',
+              ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => showLicensePage(
                 context: context,
@@ -1112,6 +1053,157 @@ class _AboutSection extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _UpdateSection extends StatefulWidget {
+  const _UpdateSection();
+
+  @override
+  State<_UpdateSection> createState() => _UpdateSectionState();
+}
+
+class _UpdateSectionState extends State<_UpdateSection> {
+  bool _checking = false;
+
+  Future<void> _check() async {
+    setState(() => _checking = true);
+    await checkForUpdates(context);
+    if (mounted) setState(() => _checking = false);
+  }
+
+  String get _status {
+    if (_checking) return 'Checking for updates…';
+    final result = UpdateService.lastResult;
+    final at = UpdateService.lastChecked;
+    final when = at == null
+        ? ''
+        : ' • checked ${DateFormat('d MMM, h:mm a').format(at)}';
+    if (result.startsWith('available:')) {
+      return 'Update available: ${result.substring(10)}$when';
+    }
+    if (result == 'upToDate') return 'You have the latest version$when';
+    return 'Not checked yet';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final available = UpdateService.lastResult.startsWith('available:');
+    return _Section(
+      title: 'App update',
+      child: AppCard(
+        child: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color:
+                    (available ? AppColors.success : theme.colorScheme.primary)
+                        .withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(
+                available
+                    ? Icons.system_update_rounded
+                    : Icons.verified_rounded,
+                color: available
+                    ? AppColors.success
+                    : theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'DayLee ${AppInfo.versionLabel}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(_status, style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            FilledButton.tonal(
+              onPressed: _checking ? null : _check,
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 42)),
+              child: _checking
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(available ? 'Update' : 'Check'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavSection extends StatelessWidget {
+  const _NavSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return _Section(
+      title: 'Navigation bar',
+      child: AppCard(
+        onTap: () => showNavSettingsSheet(context),
+        child: ValueListenableBuilder<int>(
+          valueListenable: NavConfig.changes,
+          builder: (context, _, _) {
+            final tabs = NavConfig.enabled;
+            return Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Choose what shows below',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final t in tabs)
+                            Chip(
+                              avatar: Icon(t.selectedIcon, size: 16),
+                              label: Text(
+                                t.label,
+                                style: TextStyle(color: theme.colorScheme.onSurface),
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Hide Prayers, Wishlist or Weather if you do not use them, and reorder the rest.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            );
+          },
         ),
       ),
     );

@@ -1,8 +1,8 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
-import '../../../common/widgets/app_bottom_nav.dart';
 import '../../../common/widgets/app_card.dart';
 import '../../../common/widgets/app_global_header.dart';
 import '../../../common/widgets/app_sheet.dart';
@@ -19,14 +19,14 @@ class PrayerScreen extends GetView<PrayerController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppGlobalHeader(showBottomDivider: true),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 3),
+      appBar: const AppGlobalHeader(title: 'Prayers'),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _ReminderEditor.open(context),
         icon: const Icon(Icons.add_alert_rounded),
         label: const Text('Reminder'),
       ),
       body: SafeArea(
+        bottom: false,
         child: RefreshIndicator(
           onRefresh: () async {
             controller.refreshTimes();
@@ -34,11 +34,11 @@ class PrayerScreen extends GetView<PrayerController> {
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               AppSpacing.lg,
               AppSpacing.md,
               AppSpacing.lg,
-              96,
+              MediaQuery.paddingOf(context).bottom + 72,
             ),
             children: [
               _Hero(controller: controller),
@@ -67,10 +67,15 @@ class _Hero extends StatelessWidget {
     final theme = Theme.of(context);
     return Obx(() {
       controller.nowMs.value;
-      final next = controller.nextPrayer;
-      final left = controller.untilNext;
+      final status = controller.status;
+      final current = status.current;
+      final next = status.next;
       final timeFmt = DateFormat.jm();
       final muted = controller.muteAllReminders.value;
+      final headline = current ?? next;
+      final left = current != null
+          ? status.remaining
+          : next?.time.difference(status.now);
 
       return Container(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -91,7 +96,9 @@ class _Hero extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    next == null ? 'Prayer times' : 'Next prayer',
+                    current != null
+                        ? 'Current prayer'
+                        : (next == null ? 'Prayer times' : 'Next prayer'),
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: Colors.white.withValues(alpha: 0.85),
                     ),
@@ -114,18 +121,36 @@ class _Hero extends StatelessWidget {
                 ),
               ],
             ),
-            if (next != null) ...[
-              Text(
-                next.name,
-                style: theme.textTheme.displaySmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
+            if (headline != null) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Text(
+                      headline.name,
+                      style: theme.textTheme.displaySmall?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    _hms(left),
+                    style: const TextStyle(
+                      color: AppColors.prayerMoon,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 2),
               Text(
-                '${timeFmt.format(next.time)}  •  in ${_countdown(left)}',
-                style: theme.textTheme.titleMedium?.copyWith(
+                current != null
+                    ? 'Started ${timeFmt.format(current.time)}  •  time left until ${status.windowLabel} (${timeFmt.format(status.windowEnd)})'
+                    : 'At ${timeFmt.format(next!.time)}  •  starts in ${_countdown(left)}',
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.prayerMoon,
                   fontWeight: FontWeight.w600,
                 ),
@@ -133,12 +158,17 @@ class _Hero extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadius.full),
-                child: LinearProgressIndicator(
-                  value: controller.progressToNext,
-                  minHeight: 6,
-                  backgroundColor: Colors.white.withValues(alpha: 0.18),
-                  valueColor: const AlwaysStoppedAnimation(
-                    AppColors.prayerAccent,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: status.progress),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, _) => LinearProgressIndicator(
+                    value: v,
+                    minHeight: 8,
+                    backgroundColor: Colors.white.withValues(alpha: 0.18),
+                    valueColor: const AlwaysStoppedAnimation(
+                      AppColors.prayerAccent,
+                    ),
                   ),
                 ),
               ),
@@ -189,6 +219,12 @@ class _Hero extends StatelessWidget {
       case LocationAccess.deniedForever:
         await LocationService.openSettings();
     }
+  }
+
+  static String _hms(Duration? d) {
+    final total = (d?.inSeconds ?? 0) < 0 ? 0 : (d?.inSeconds ?? 0);
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(total ~/ 3600)}:${two((total % 3600) ~/ 60)}:${two(total % 60)}';
   }
 
   static String _countdown(Duration? d) {
@@ -319,7 +355,7 @@ class _TodayCard extends StatelessWidget {
     return Obx(() {
       controller.nowMs.value;
       final times = controller.todayTimes;
-      final next = controller.nextPrayer;
+      final current = controller.status.current;
       final auto = controller.autoEnabled.value;
 
       return AppCard(
@@ -345,9 +381,9 @@ class _TodayCard extends StatelessWidget {
                 _PrayerRow(
                   controller: controller,
                   entry: p,
-                  isNext: next != null &&
-                      next.key == p.key &&
-                      next.time.day == p.time.day,
+                  isNext: current != null &&
+                      current.key == p.key &&
+                      current.time.day == p.time.day,
                   clock: timeFmt.format(p.time),
                 ),
           ],
@@ -369,6 +405,8 @@ IconData _iconFor(PrayerKey key) {
       return Icons.wb_cloudy_rounded;
     case PrayerKey.maghrib:
       return Icons.nights_stay_outlined;
+    case PrayerKey.sunset:
+      return Icons.wb_twilight_rounded;
     case PrayerKey.isha:
       return Icons.dark_mode_rounded;
   }
@@ -734,7 +772,7 @@ class _PrayerSettingsSheet extends GetView<PrayerController> {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          for (final key in PrayerKey.values)
+          for (final key in PrayerKey.values.where((k) => k != PrayerKey.sunset))
             _OffsetRow(controller: controller, prayerKey: key),
           const Divider(height: AppSpacing.xl),
           OutlinedButton.icon(

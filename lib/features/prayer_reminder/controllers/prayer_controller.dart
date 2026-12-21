@@ -50,7 +50,8 @@ class PrayerController extends GetxController {
     loadCustom();
     refreshTimes();
     refreshPermissions();
-    _clockTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+    // A one-second tick keeps the countdown and progress bar live.
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       final previousDay = DateTime.fromMillisecondsSinceEpoch(nowMs.value).day;
       nowMs.value = DateTime.now().millisecondsSinceEpoch;
       if (DateTime.now().day != previousDay) refreshTimes();
@@ -87,6 +88,8 @@ class PrayerController extends GetxController {
 
   DateTime get now => DateTime.fromMillisecondsSinceEpoch(nowMs.value);
 
+  PrayerStatus get status => PrayerTimesService.status(now: now);
+
   PrayerTimeEntry? get nextPrayer => PrayerTimesService.next(now: now);
   PrayerTimeEntry? get currentPrayer => PrayerTimesService.current(now: now);
 
@@ -118,6 +121,11 @@ class PrayerController extends GetxController {
   Future<void> setMethod(String id) async {
     methodId.value = id;
     await PrayerTimesService.setMethod(id);
+    if (id == 'ifb') {
+      // The Islamic Foundation timetable uses the Hanafi Asr.
+      hanafi.value = true;
+      await PrayerTimesService.setHanafi(true);
+    }
     refreshTimes();
     await syncNotifications();
   }

@@ -16,6 +16,7 @@ Future<void> main() async {
 
   // Storage first: everything else depends on it.
   await StorageService.init();
+  _markExistingUsers();
   await AppInfo.load();
   await HiveService.init();
 
@@ -29,4 +30,17 @@ Future<void> main() async {
 
   // Notifications never block start-up.
   unawaited(AppBootstrap.afterFirstFrame());
+}
+
+/// The welcome tour is for people opening DayLee for the first time. Anyone
+/// updating from an older version already has stored settings, so they skip
+/// it (it stays available in Settings).
+void _markExistingUsers() {
+  const marker = 'first_launch_checked_v1';
+  if (StorageService.getBool(marker)) return;
+  final updatingFromOlderVersion = StorageService.getKeys().isNotEmpty;
+  if (updatingFromOlderVersion) {
+    StorageService.setBool('onboarding_done_v1', true);
+  }
+  StorageService.setBool(marker, true);
 }

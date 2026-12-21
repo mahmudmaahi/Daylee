@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import '../../core/security/app_lock_policy.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
@@ -17,6 +18,7 @@ class NotificationService {
 
   static const String prayerChannelId = 'prayer_reminders_v2';
   static const String financeChannelId = 'finance_alerts_v1';
+  static const String tasksChannelId = 'task_reminders_v1';
 
   static const AndroidNotificationChannel _prayerChannel =
       AndroidNotificationChannel(
@@ -33,6 +35,14 @@ class NotificationService {
         financeChannelId,
         'Spending reminders',
         description: 'Daily expense reminder and budget alerts',
+        importance: Importance.high,
+      );
+
+  static const AndroidNotificationChannel _tasksChannel =
+      AndroidNotificationChannel(
+        tasksChannelId,
+        'Task reminders',
+        description: 'Reminders for tasks that are due',
         importance: Importance.high,
       );
 
@@ -74,6 +84,7 @@ class NotificationService {
       final android = _android;
       await android?.createNotificationChannel(_prayerChannel);
       await android?.createNotificationChannel(_financeChannel);
+      await android?.createNotificationChannel(_tasksChannel);
       _initialized = true;
     } catch (_) {
       _initialized = false;
@@ -84,6 +95,7 @@ class NotificationService {
 
   /// Asks for the notification permission (Android 13+ / iOS).
   static Future<bool> requestPermission() async {
+    AppLockPolicy.expectExternal(); // the system dialog must not trigger the lock
     await initialize();
     try {
       final android = _android;
@@ -151,9 +163,17 @@ class NotificationService {
 
   // ── Scheduling ──────────────────────────────────────────────
 
-  static NotificationDetails _details(String channelId) {
+  /// How long a reminder stays in the shade after it fires. Reminders clear
+  /// themselves five minutes after their time instead of piling up.
+  static const Duration defaultTimeout = Duration(minutes: 5);
+
+  static NotificationDetails _details(String channelId, Duration? timeout) {
     final isPrayer = channelId == prayerChannelId;
-    final channel = isPrayer ? _prayerChannel : _financeChannel;
+    final channel = isPrayer
+        ? _prayerChannel
+        : channelId == tasksChannelId
+        ? _tasksChannel
+        : _financeChannel;
     return NotificationDetails(
       android: AndroidNotificationDetails(
         channel.id,
@@ -163,6 +183,7 @@ class NotificationService {
         priority: isPrayer ? Priority.max : Priority.high,
         category: AndroidNotificationCategory.reminder,
         visibility: NotificationVisibility.public,
+        timeoutAfter: timeout?.inMilliseconds,
         styleInformation: const BigTextStyleInformation(''),
       ),
       iOS: const DarwinNotificationDetails(
@@ -183,6 +204,7 @@ class NotificationService {
     String channelId = prayerChannelId,
     DateTimeComponents? repeat,
     String? payload,
+    Duration? timeout = defaultTimeout,
   }) async {
     await initialize();
     if (!_initialized) return false;
@@ -198,7 +220,7 @@ class NotificationService {
         title,
         body,
         scheduled,
-        _details(channelId),
+        _details(channelId, timeout),
         androidScheduleMode: mode,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
@@ -233,11 +255,18 @@ class NotificationService {
     required String body,
     String channelId = financeChannelId,
     String? payload,
+    Duration? timeout,
   }) async {
     await initialize();
     if (!_initialized) return;
     try {
-      await _plugin.show(id, title, body, _details(channelId), payload: payload);
+      await _plugin.show(
+        id,
+        title,
+        body,
+        _details(channelId, timeout),
+        payload: payload,
+      );
     } catch (_) {}
   }
 

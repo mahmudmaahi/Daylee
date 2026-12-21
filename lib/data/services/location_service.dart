@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:geolocator/geolocator.dart';
+import '../../core/security/app_lock_policy.dart';
 
 import 'storage_service.dart';
 
@@ -84,6 +87,7 @@ class LocationService {
     }
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
+      AppLockPolicy.expectExternal();
       permission = await Geolocator.requestPermission();
     }
     if (permission == LocationPermission.deniedForever) {
@@ -138,5 +142,63 @@ class LocationService {
     await StorageService.setDouble(_latKey, lat);
     await StorageService.setDouble(_lonKey, lon);
     await StorageService.setInt(_fixAtKey, DateTime.now().millisecondsSinceEpoch);
+  }
+
+  // ── Automatic sync ──────────────────────────────────────────
+
+  static DateTime? _lastAutoSync;
+  static bool _syncing = false;
+
+  /// Moving further than this counts as "somewhere else": prayer times and
+  /// weather are recalculated.
+  static const double movedThresholdKm = 3;
+
+  /// Quietly refreshes the position while the app is used. Returns true when
+  /// the device is now somewhere new (or got its first real fix), so callers
+  /// can recompute prayer times, weather and scheduled reminders.
+  ///
+  /// Throttled to once every [every] unless [force] is set. Never throws.
+  static Future<bool> autoSync({
+    bool force = false,
+    Duration every = const Duration(minutes: 15),
+  }) async {
+    if (!enabled || _syncing) return false;
+    final last = _lastAutoSync;
+    if (!force && last != null && DateTime.now().difference(last) < every) {
+      return false;
+    }
+    _syncing = true;
+    try {
+      final before = cached;
+      final after = await refresh();
+      _lastAutoSync = DateTime.now();
+      if (!after.isReal) return false;
+      if (!before.isReal) return true;
+      return distanceKm(
+            before.latitude,
+            before.longitude,
+            after.latitude,
+            after.longitude,
+          ) >=
+          movedThresholdKm;
+    } catch (_) {
+      return false;
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  /// Great-circle distance (haversine).
+  static double distanceKm(double lat1, double lon1, double lat2, double lon2) {
+    const r = 6371.0;
+    double rad(double d) => d * math.pi / 180;
+    final dLat = rad(lat2 - lat1);
+    final dLon = rad(lon2 - lon1);
+    final a =
+        math.pow(math.sin(dLat / 2), 2) +
+        math.cos(rad(lat1)) *
+            math.cos(rad(lat2)) *
+            math.pow(math.sin(dLon / 2), 2);
+    return 2 * r * math.asin(math.min(1.0, math.sqrt(a)));
   }
 }
