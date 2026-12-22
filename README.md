@@ -9,7 +9,7 @@
 [![Flutter](https://img.shields.io/badge/Flutter-3.35-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Platform](https://img.shields.io/badge/platform-Android-3DDC84)](#getting-started)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.1.0-059669)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.0-059669)](CHANGELOG.md)
 
 </div>
 
@@ -163,7 +163,7 @@ The check happens when you tap *Check* (not push or real time), and Android alwa
 
 ## Versioning
 
-The version lives in one place — `version:` in [`pubspec.yaml`](pubspec.yaml) (`1.1.0+2` = name `1.1.0`, build `2`). The build number must go up with every release or Android will refuse the update.
+The version lives in one place — `version:` in [`pubspec.yaml`](pubspec.yaml) (`1.2.0+3` = name `1.2.0`, build `3`). The build number must go up with every release or Android will refuse the update.
 
 ```bash
 dart run tool/bump_version.dart patch   # 1.0.0+1 -> 1.0.1+2  (also adds a CHANGELOG stub)
