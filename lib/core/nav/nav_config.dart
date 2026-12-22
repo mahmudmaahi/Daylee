@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/services/storage_service.dart';
 
 /// Every section that can appear in the bottom bar.
-enum AppTab { home, finance, tasks, prayer, wishlist, weather, settings }
+enum AppTab { home, finance, tasks, prayer, wishlist, memories, weather, settings }
 
 extension AppTabX on AppTab {
   String get id => name;
@@ -14,6 +14,7 @@ extension AppTabX on AppTab {
     AppTab.tasks => 'Tasks',
     AppTab.prayer => 'Prayers',
     AppTab.wishlist => 'Wishlist',
+    AppTab.memories => 'Memories',
     AppTab.weather => 'Weather',
     AppTab.settings => 'Settings',
   };
@@ -24,6 +25,7 @@ extension AppTabX on AppTab {
     AppTab.tasks => 'To-dos with dates, reminders and checklists',
     AppTab.prayer => 'Prayer times, sunrise & sunset and reminders',
     AppTab.wishlist => 'Things you want, ranked by priority',
+    AppTab.memories => 'Your photos, places and moments, kept',
     AppTab.weather => 'Forecast for where you are',
     AppTab.settings => 'Profile, preferences, data and updates',
   };
@@ -34,6 +36,7 @@ extension AppTabX on AppTab {
     AppTab.tasks => Icons.task_alt_rounded,
     AppTab.prayer => Icons.mosque_outlined,
     AppTab.wishlist => Icons.favorite_border_rounded,
+    AppTab.memories => Icons.auto_stories_outlined,
     AppTab.weather => Icons.wb_cloudy_outlined,
     AppTab.settings => Icons.tune_rounded,
   };
@@ -44,6 +47,7 @@ extension AppTabX on AppTab {
     AppTab.tasks => Icons.checklist_rtl_rounded,
     AppTab.prayer => Icons.mosque_rounded,
     AppTab.wishlist => Icons.favorite_rounded,
+    AppTab.memories => Icons.auto_stories_rounded,
     AppTab.weather => Icons.wb_cloudy_rounded,
     AppTab.settings => Icons.tune_rounded,
   };
