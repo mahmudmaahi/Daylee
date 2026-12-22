@@ -59,6 +59,13 @@ class MemoryQueries {
     }).toList());
   }
 
+  /// Every media file name referenced by the given memories — the set an
+  /// orphan sweep must keep.
+  static Set<String> mediaFileNames(List<MemoryItem> items) => {
+        for (final m in items)
+          for (final media in m.media) media.fileName,
+      };
+
   /// All distinct tags, sorted alphabetically.
   static List<String> tagsOf(List<MemoryItem> items) {
     final set = <String>{};

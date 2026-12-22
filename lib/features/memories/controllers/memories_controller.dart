@@ -124,10 +124,6 @@ class MemoriesController extends GetxController {
 
   /// Removes media files left behind by memories that no longer exist.
   Future<void> _sweepOrphans() async {
-    final keep = <String>{
-      for (final m in items)
-        for (final media in m.media) media.fileName,
-    };
-    await MemoryMediaService.sweepOrphans(keep);
+    await MemoryMediaService.sweepOrphans(MemoryQueries.mediaFileNames(items));
   }
 }
