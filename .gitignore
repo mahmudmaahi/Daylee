@@ -79,3 +79,6 @@ app.*.map.json
 .env.*
 *.tmp
 temp.txt
+
+# Superpowers execution scratch (ledger, briefs)
+.superpowers/
