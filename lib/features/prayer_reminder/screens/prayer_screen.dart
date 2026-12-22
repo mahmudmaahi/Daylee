@@ -99,7 +99,10 @@ class _Hero extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            MosqueScene(borderRadius: BorderRadius.circular(AppRadius.xl)),
+            MosqueScene(
+              prayer: headline?.key,
+              borderRadius: BorderRadius.circular(AppRadius.xl),
+            ),
             // Scrim for text legibility (top + bottom).
             DecoratedBox(
               decoration: BoxDecoration(
@@ -186,28 +189,50 @@ class _Hero extends StatelessWidget {
                   const Spacer(),
                   if (headline != null)
                     Center(
-                      child: Column(
-                        children: [
-                          Text(
-                            current != null
-                                ? 'Next · ${status.windowLabel}'
-                                : 'Next prayer',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: AppColors.onHero.withValues(alpha: 0.85),
-                            ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 22, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.30),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.14),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _hms(left),
-                            style: const TextStyle(
-                              color: AppColors.onHero,
-                              fontSize: 40,
-                              height: 1.05,
-                              fontWeight: FontWeight.w800,
-                              fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              current != null
+                                  ? 'Next · ${status.windowLabel}'
+                                  : 'Next prayer',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.92),
+                                letterSpacing: 0.4,
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              _hms(left),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 42,
+                                height: 1.05,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                                shadows: [
+                                  Shadow(
+                                    color: Colors.black.withValues(alpha: 0.45),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   const Spacer(),

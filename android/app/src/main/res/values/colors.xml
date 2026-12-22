@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#10B981</color>
+    <!-- Fallback only; the adaptive icon uses @drawable/ic_launcher_background
+         (the gradient tile). Kept deep green so any parallax edge matches. -->
+    <color name="ic_launcher_background">#0E3E2C</color>
 </resources>

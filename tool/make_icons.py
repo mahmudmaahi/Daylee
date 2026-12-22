@@ -68,8 +68,13 @@ def _compose(dst, src_arr):
     return Image.alpha_composite(dst, src)
 
 
-def render_master(time=LOGO_TIME, tile=True):
-    """Render the full sun-clock mark at M×M and return a 1024px RGBA image."""
+def render_master(time=LOGO_TIME, tile=True, rounded=True):
+    """Render the full sun-clock mark at M×M and return a 1024px RGBA image.
+
+    When [rounded] is False the tile is a full square (no corner rounding) —
+    used for the adaptive-icon foreground, which bleeds to the edges so the
+    launcher applies its own mask (no light border around the mark).
+    """
     s = M
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
 
@@ -84,7 +89,7 @@ def render_master(time=LOGO_TIME, tile=True):
         tile_img = Image.fromarray(grad.astype(np.uint8), "RGBA")
         mask = Image.new("L", (s, s), 0)
         ImageDraw.Draw(mask).rounded_rectangle(
-            [0, 0, s - 1, s - 1], radius=int(s * 0.24), fill=255
+            [0, 0, s - 1, s - 1], radius=int(s * 0.24) if rounded else 0, fill=255
         )
         img.paste(tile_img, (0, 0), mask)
 
@@ -112,22 +117,23 @@ def render_master(time=LOGO_TIME, tile=True):
     )
     ld = ImageDraw.Draw(layer)
 
-    # Short downward rays.
-    inner = sun_r + s * 0.022
-    ray_len = sun_r * 0.5
-    rw = max(1, int(s * 0.012))
-    for i in range(5):
-        a = (i / 4) * math.pi  # lower-half fan
+    # Full sunburst of rays (hills cover the lower rays, hands sit over the
+    # upper ones) — matches daylee_sun_clock.dart.
+    inner = sun_r + s * 0.025
+    ray_len = sun_r * 0.55
+    rw = max(1, int(s * 0.014))
+    ray_rgba = SUN + (int(0.85 * 255),)
+    for i in range(12):
+        a = (i / 12) * 2 * math.pi
         p0 = (sun_c[0] + math.cos(a) * inner, sun_c[1] + math.sin(a) * inner)
         p1 = (
             sun_c[0] + math.cos(a) * (inner + ray_len),
             sun_c[1] + math.sin(a) * (inner + ray_len),
         )
-        ld.line([p0, p1], fill=SUN + (int(0.75 * 255),), width=rw)
+        ld.line([p0, p1], fill=ray_rgba, width=rw)
         r = rw / 2
         for p in (p0, p1):
-            ld.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r],
-                       fill=SUN + (int(0.75 * 255),))
+            ld.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=ray_rgba)
 
     # Sun disc.
     layer = _compose(
@@ -216,6 +222,21 @@ def render_master(time=LOGO_TIME, tile=True):
     return img.resize((1024, 1024), Image.LANCZOS)
 
 
+def render_tile_bg():
+    """Full-bleed gradient square (the tile only, no clock) — the adaptive-icon
+    background, so the mark reads as a solid green tile to the edges."""
+    s = M
+    yy, xx = np.mgrid[0:s, 0:s].astype(np.float32)
+    t = np.clip((xx + yy) / (2 * (s - 1)), 0, 1)
+    grad = np.zeros((s, s, 4), np.float32)
+    for i in range(3):
+        grad[..., i] = _lerp(TILE_TOP[i], TILE_BOTTOM[i], t)
+    grad[..., 3] = 255
+    return Image.fromarray(grad.astype(np.uint8), "RGBA").resize(
+        (1024, 1024), Image.LANCZOS
+    )
+
+
 def _disc_mask(size, center, radius):
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     d = np.sqrt((xx - center[0]) ** 2 + (yy - center[1]) ** 2)
@@ -248,12 +269,15 @@ def main():
                   ("xxhdpi", 144), ("xxxhdpi", 192)):
         save(master, RES / f"mipmap-{d}" / "ic_launcher.png", px)
 
-    # Adaptive icon foreground: the tile inside the 66% safe zone, on transparent
-    # (adaptive_icon_background is a light colour in pubspec).
-    fg = _centered(master, 1024, 0.66)
+    # Adaptive icon: the gradient tile is the BACKGROUND (full bleed, so the
+    # launcher's own mask rounds it — no light border), and the clock alone is
+    # the FOREGROUND, kept inside the safe zone. Matches the splash logo.
+    adaptive_bg = render_tile_bg()
+    adaptive_fg = _centered(render_master(tile=False), 1024, 0.92)
     for d, px in (("mdpi", 108), ("hdpi", 162), ("xhdpi", 216),
                   ("xxhdpi", 324), ("xxxhdpi", 432)):
-        save(fg, RES / f"drawable-{d}" / "ic_launcher_foreground.png", px)
+        save(adaptive_bg, RES / f"drawable-{d}" / "ic_launcher_background.png", px)
+        save(adaptive_fg, RES / f"drawable-{d}" / "ic_launcher_foreground.png", px)
 
     # Android 12 splash icon: the tile centred on transparent.
     splash = _centered(master, 1024, 0.62)

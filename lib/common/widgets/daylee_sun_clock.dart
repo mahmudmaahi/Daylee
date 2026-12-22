@@ -143,15 +143,17 @@ class _SunClockPainter extends CustomPainter {
             ],
           ).createShader(Rect.fromCircle(center: sunCenter, radius: glowR)),
       );
-      // A few short rays that fan DOWNWARD/outward only (away from the hands).
+      // A full sunburst of rays. The hills cover the lower rays and the hands
+      // sit on top of the upper ones, so the burst reads cleanly without
+      // fighting the clock.
       final rayPaint = Paint()
-        ..color = _sun.withValues(alpha: 0.75 * rise)
-        ..strokeWidth = s * 0.012
+        ..color = _sun.withValues(alpha: 0.85 * rise)
+        ..strokeWidth = s * 0.014
         ..strokeCap = StrokeCap.round;
-      final rayLen = sunR * 0.5;
-      for (int i = 0; i < 5; i++) {
-        final a = (i / 4) * math.pi; // lower half fan (0..pi)
-        final inner = sunR + s * 0.022;
+      final rayLen = sunR * 0.55;
+      for (int i = 0; i < 12; i++) {
+        final a = (i / 12) * 2 * math.pi;
+        final inner = sunR + s * 0.025;
         canvas.drawLine(
           sunCenter + Offset(math.cos(a) * inner, math.sin(a) * inner),
           sunCenter +
@@ -232,8 +234,9 @@ class _SunClockPainter extends CustomPainter {
       final spin = _seg(t, 0.14, 1.0, Curves.easeOutQuart);
       final minuteTarget = (time.minute * 6 + time.second * 0.1);
       final hourTarget = ((time.hour % 12) * 30 + time.minute * 0.5);
-      final minuteAngle = (spin * (3 * 360) + minuteTarget) * math.pi / 180;
-      final hourAngle = (spin * (2 * 360) + hourTarget) * math.pi / 180;
+      // A small sweep that settles onto the real time — not several dizzy turns.
+      final minuteAngle = (spin * 240 + minuteTarget) * math.pi / 180;
+      final hourAngle = (spin * 120 + hourTarget) * math.pi / 180;
 
       void hand(double angle, double length, double width, Color color) {
         final dir = Offset(math.sin(angle), -math.cos(angle));

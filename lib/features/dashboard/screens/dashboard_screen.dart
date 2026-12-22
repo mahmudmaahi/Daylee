@@ -17,6 +17,7 @@ import '../../../core/utils/currency_helper.dart';
 import '../../../data/services/category_service.dart';
 import '../../../data/services/prayer_times_service.dart';
 import '../../money_management/models/money_transaction.dart';
+import '../../prayer_reminder/widgets/mosque_scene.dart';
 import '../../shell/shell_controller.dart';
 import '../../weather/weather_screen.dart' show enableWeatherFlow;
 import '../../weather/weather_visuals.dart';
@@ -169,33 +170,42 @@ class _BalanceHero extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.xl),
             child: Stack(
               children: [
-                // Decorative sunrise glow (top-right) — gives the card depth.
+                // Warm sunrise glow (top-right), on-brand with the sun-clock.
                 Positioned(
-                  right: -30,
-                  top: -36,
+                  right: -38,
+                  top: -46,
                   child: Container(
-                    width: 170,
-                    height: 170,
-                    decoration: BoxDecoration(
+                    width: 196,
+                    height: 196,
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          AppColors.accentPink.withValues(alpha: 0.28),
-                          AppColors.accentPink.withValues(alpha: 0.0),
+                          Color(0x6BF3C978),
+                          Color(0x00F3C978),
                         ],
                       ),
                     ),
                   ),
                 ),
+                // A small golden sun peeking from the corner.
                 Positioned(
-                  right: 26,
-                  top: 18,
+                  right: 22,
+                  top: 14,
                   child: Container(
-                    width: 64,
-                    height: 64,
+                    width: 56,
+                    height: 56,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.accentPink.withValues(alpha: 0.16),
+                      gradient: const RadialGradient(
+                        colors: [Color(0xFFF7D98A), Color(0xFFE6A733)],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFE6A733).withValues(alpha: 0.5),
+                          blurRadius: 22,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -763,28 +773,50 @@ class _PrayerCard extends StatelessWidget {
           ? _hms(status.remaining)
           : _hms(next == null ? Duration.zero : next.time.difference(status.now));
 
+      final heroKey = current?.key ?? next?.key ?? PrayerKey.fajr;
+
       return Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF0B2B45), Color(0xFF154E6B)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF154E6B).withValues(alpha: 0.35),
+              color: const Color(0xFF123047).withValues(alpha: 0.38),
               blurRadius: 24,
               offset: const Offset(0, 10),
             ),
           ],
         ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(30),
-            onTap: () => ShellController.open(AppTab.prayer),
-            child: Padding(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: PrayerSkyBackdrop(
+                  prayer: heroKey,
+                  borderRadius: BorderRadius.circular(30),
+                ),
+              ),
+              // Scrim so the white content stays readable on every phase.
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.46),
+                        Colors.black.withValues(alpha: 0.24),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(30),
+                  onTap: () => ShellController.open(AppTab.prayer),
+                  child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -904,8 +936,11 @@ class _PrayerCard extends StatelessWidget {
                 ],
               ),
             ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
       );
     });
   }
