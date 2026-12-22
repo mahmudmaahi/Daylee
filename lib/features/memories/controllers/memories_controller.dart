@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../../data/services/hive_service.dart';
 import '../../../data/services/memory_media_service.dart';
 import '../../../data/services/voice_note_service.dart';
+import '../../tasks/models/task_item.dart';
 import '../models/memory_item.dart';
 import 'memory_queries.dart';
 
@@ -24,6 +25,7 @@ class MemoriesController extends GetxController {
     await MemoryMediaService.prepare();
     items.refresh(); // thumbnails can resolve their files now
     await _sweepOrphans();
+    await _sweepVoiceOrphans();
   }
 
   void _load() {
@@ -125,5 +127,22 @@ class MemoriesController extends GetxController {
   /// Removes media files left behind by memories that no longer exist.
   Future<void> _sweepOrphans() async {
     await MemoryMediaService.sweepOrphans(MemoryQueries.mediaFileNames(items));
+  }
+
+  /// The voice_notes/ folder is shared with tasks. Sweep it with a keep-set
+  /// that spans BOTH features, so it is cleaned even when the Tasks tab is off
+  /// (the tasks controller, which also sweeps it, may never be instantiated).
+  Future<void> _sweepVoiceOrphans() async {
+    final keep = <String>{
+      for (final m in items)
+        if (m.voicePath != null && m.voicePath!.isNotEmpty) m.voicePath!,
+    };
+    try {
+      final box = HiveService.box(HiveService.tasksBox);
+      for (final raw in box.values) {
+        keep.addAll(TaskItem.decode(raw)?.voicePaths ?? const []);
+      }
+    } catch (_) {}
+    await VoiceNoteService.sweepOrphans(keep);
   }
 }

@@ -5,11 +5,12 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../data/services/memory_category_service.dart';
 import '../../../data/services/voice_note_service.dart';
-import '../../tasks/widgets/voice_notes_field.dart';
 import '../controllers/memories_controller.dart';
+import '../controllers/memory_voice_cleanup.dart';
 import '../models/memory_item.dart';
 import '../widgets/memory_location_field.dart';
 import '../widgets/memory_media.dart';
+import '../widgets/memory_voice_field.dart';
 
 /// Opens the create/edit sheet. Pass [edit] to edit an existing memory.
 Future<void> showMemoryEditor(BuildContext context, {MemoryItem? edit}) {
@@ -46,6 +47,12 @@ class _MemoryEditorState extends State<_MemoryEditor> {
   String? _voice;
   bool _favorite = false;
 
+  // Voice-note file lifecycle: never delete the persisted original until a
+  // save actually drops its reference; clean up session recordings on cancel.
+  String? _originalVoice;
+  final Set<String> _recordedVoice = {};
+  bool _saved = false;
+
   bool get _editing => widget.edit != null;
 
   @override
@@ -61,6 +68,7 @@ class _MemoryEditorState extends State<_MemoryEditor> {
     _tags = [...?e?.tags];
     _rating = e?.rating;
     _voice = e?.voicePath;
+    _originalVoice = e?.voicePath;
     _favorite = e?.favorite ?? false;
     _title.text = e?.title ?? '';
     _desc.text = e?.description ?? '';
@@ -68,6 +76,14 @@ class _MemoryEditorState extends State<_MemoryEditor> {
 
   @override
   void dispose() {
+    // Cancelled without saving: drop only this session's recordings; never
+    // the persisted original (the box still points at it).
+    if (!_saved) {
+      for (final f in MemoryVoiceCleanup.onCancel(
+          original: _originalVoice, recorded: _recordedVoice)) {
+        VoiceNoteService.deleteFile(f);
+      }
+    }
     _title.dispose();
     _desc.dispose();
     _tagInput.dispose();
@@ -104,22 +120,11 @@ class _MemoryEditorState extends State<_MemoryEditor> {
     _tagInput.clear();
   }
 
-  // Keep a single voice note: if the field returns several, keep the newest
-  // and delete the rest so no files are left orphaned.
-  Future<void> _onVoiceChanged(List<String> list) async {
-    if (list.isEmpty) {
-      setState(() => _voice = null);
-      return;
-    }
-    final keep = list.last;
-    for (final v in list) {
-      if (v != keep) {
-        try {
-          await VoiceNoteService.deleteFile(v);
-        } catch (_) {}
-      }
-    }
-    setState(() => _voice = keep);
+  // A new recording or a clear. No file is touched here — deletion is
+  // deferred to [_save] (on success) or [dispose] (on cancel).
+  void _onVoiceChanged(String? name) {
+    if (name != null && name != _originalVoice) _recordedVoice.add(name);
+    setState(() => _voice = name);
   }
 
   Future<void> _newCategory() async {
@@ -167,6 +172,12 @@ class _MemoryEditorState extends State<_MemoryEditor> {
         voicePath: _voice,
         favorite: _favorite,
       );
+    }
+    // The box write succeeded; now it is safe to delete superseded files.
+    _saved = true;
+    for (final f in MemoryVoiceCleanup.onSave(
+        original: _originalVoice, current: _voice, recorded: _recordedVoice)) {
+      await VoiceNoteService.deleteFile(f);
     }
     if (mounted) Navigator.pop(context);
   }
@@ -349,8 +360,8 @@ class _MemoryEditorState extends State<_MemoryEditor> {
                 const SizedBox(height: 10),
                 _label(theme, 'Voice note'),
                 const SizedBox(height: 8),
-                VoiceNotesField(
-                  voicePaths: _voice == null ? const [] : [_voice!],
+                MemoryVoiceField(
+                  fileName: _voice,
                   onChanged: _onVoiceChanged,
                 ),
                 const SizedBox(height: 24),
