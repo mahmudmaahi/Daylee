@@ -45,18 +45,17 @@ class _GlassNavBarState extends State<GlassNavBar> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final primary = theme.colorScheme.primary;
     final n = widget.tabs.length;
 
     final glassTop = isDark
-        ? Colors.white.withValues(alpha: 0.14)
-        : Colors.white.withValues(alpha: 0.78);
+        ? Colors.white.withValues(alpha: 0.16)
+        : Colors.white.withValues(alpha: 0.62);
     final glassBottom = isDark
-        ? Colors.white.withValues(alpha: 0.06)
-        : Colors.white.withValues(alpha: 0.52);
+        ? Colors.white.withValues(alpha: 0.05)
+        : Colors.white.withValues(alpha: 0.34);
     final rim = isDark
-        ? Colors.white.withValues(alpha: 0.18)
-        : Colors.white.withValues(alpha: 0.9);
+        ? Colors.white.withValues(alpha: 0.20)
+        : Colors.white.withValues(alpha: 0.95);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -79,7 +78,7 @@ class _GlassNavBarState extends State<GlassNavBar> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(34),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+            filter: ImageFilter.blur(sigmaX: 34, sigmaY: 34),
             child: Container(
               height: GlassNavBar.height,
               decoration: BoxDecoration(
@@ -127,20 +126,29 @@ class _GlassNavBarState extends State<GlassNavBar> {
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                                colors: [
-                                  primary.withValues(alpha: isDark ? 0.55 : 0.30),
-                                  primary.withValues(alpha: isDark ? 0.28 : 0.12),
-                                ],
+                                colors: isDark
+                                    ? [
+                                        Colors.white.withValues(alpha: 0.22),
+                                        Colors.white.withValues(alpha: 0.08),
+                                      ]
+                                    : [
+                                        Colors.white.withValues(alpha: 0.95),
+                                        Colors.white.withValues(alpha: 0.65),
+                                      ],
                               ),
                               border: Border.all(
                                 color: Colors.white.withValues(
-                                  alpha: isDark ? 0.28 : 0.85,
+                                  alpha: isDark ? 0.30 : 1.0,
                                 ),
+                                width: 1.2,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: primary.withValues(alpha: 0.30),
-                                  blurRadius: 16,
+                                  color: Colors.black.withValues(
+                                    alpha: isDark ? 0.30 : 0.10,
+                                  ),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4),
                                 ),
                               ],
                             ),

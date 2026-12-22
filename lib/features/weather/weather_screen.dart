@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../../common/widgets/elastic_refresh.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
@@ -69,9 +70,8 @@ class WeatherScreen extends StatelessWidget {
           isDay: w.isDay,
           child: SafeArea(
             bottom: false,
-            child: RefreshIndicator(
+            child: ElasticRefresh(
               color: Colors.white,
-              backgroundColor: Colors.black38,
               onRefresh: () => c.loadWeather(force: true),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),

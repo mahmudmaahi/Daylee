@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import '../../../common/widgets/elastic_refresh.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
@@ -287,7 +288,7 @@ class _OverviewPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = controller.cycle;
-    return RefreshIndicator(
+    return ElasticRefresh(
       onRefresh: () async => controller.refreshAll(),
       child: ListView(
         padding: _pagePadding(context),
@@ -1227,7 +1228,7 @@ class _WalletsPage extends StatelessWidget {
       );
     }
 
-    return RefreshIndicator(
+    return ElasticRefresh(
       onRefresh: () async => controller.refreshAll(),
       child: ListView(
         padding: _pagePadding(context),
@@ -1412,7 +1413,7 @@ class _TransfersPage extends StatelessWidget {
     final theme = Theme.of(context);
     final transfers = controller.cycleTransfers;
 
-    return RefreshIndicator(
+    return ElasticRefresh(
       onRefresh: () async => controller.refreshAll(),
       child: ListView(
         padding: _pagePadding(context),
@@ -1538,7 +1539,7 @@ class _SavingsPage extends StatelessWidget {
         .where((w) => w.savingsBalance > 0)
         .toList(growable: false);
 
-    return RefreshIndicator(
+    return ElasticRefresh(
       onRefresh: () async => controller.refreshAll(),
       child: ListView(
         padding: _pagePadding(context),

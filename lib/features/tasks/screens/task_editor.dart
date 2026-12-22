@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../controllers/tasks_controller.dart';
 import '../models/task_item.dart';
+import '../widgets/voice_notes_field.dart';
 
 /// Add / edit sheet. Closes itself on save.
 Future<void> showTaskEditor(
@@ -55,6 +56,7 @@ class _TaskEditorState extends State<_TaskEditor> {
   int? _reminder;
   bool _starred = false;
   final _subs = <SubTask>[];
+  final _voice = <String>[];
 
   @override
   void initState() {
@@ -75,6 +77,7 @@ class _TaskEditorState extends State<_TaskEditor> {
       _reminder = e.reminderMin;
       _starred = e.starred;
       _subs.addAll(e.subtasks);
+      _voice.addAll(e.voicePaths);
     } else {
       final p = widget.presetDue;
       if (p != null) _date = TaskItem.dayOf(p);
@@ -185,6 +188,7 @@ class _TaskEditorState extends State<_TaskEditor> {
         repeat: _repeat,
         reminderMin: _reminder,
         subtasks: _subs,
+        voicePaths: _voice,
         starred: _starred,
       );
     } else {
@@ -199,6 +203,7 @@ class _TaskEditorState extends State<_TaskEditor> {
           repeat: due == null ? TaskRepeat.none : _repeat,
           reminderMin: due == null ? null : _reminder,
           subtasks: _subs,
+          voicePaths: _voice,
           starred: _starred,
         ),
       );
@@ -286,6 +291,17 @@ class _TaskEditorState extends State<_TaskEditor> {
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Notes (optional)'),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Text('Voice notes', style: theme.textTheme.labelLarge),
+            const SizedBox(height: 6),
+            VoiceNotesField(
+              voicePaths: _voice,
+              onChanged: (v) => setState(() {
+                _voice
+                  ..clear()
+                  ..addAll(v);
+              }),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text('When', style: theme.textTheme.labelLarge),

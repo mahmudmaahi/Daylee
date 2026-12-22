@@ -10,15 +10,34 @@ class AppColors {
   AppColors._();
 
   // ── Core Brand ─────────────────────────────────────────────
-  /// Deep, muted pine — the brand anchor. Premium, not neon.
+  /// Deep forest green — the brand anchor, used for the hero + logo only
+  /// (not for every button). Premium, editorial.
   static const Color primary = Color(0xFF2E6B4F);
   static const Color primaryLight = Color(0xFF3E8A66);
-  static const Color primaryDark = Color(0xFF1E4A37);
+  static const Color primaryDark = Color(0xFF123A2A);
 
-  /// Sunrise gold — the single warm accent (was "accentPink").
-  static const Color accentPink = Color(0xFFE2A64B);
+  /// Rich deep green for hero surfaces (balance card, prayer, logo tile).
+  static const Color deepGreen = Color(0xFF0C3B2E);
+
+  // ── Ink (primary actions & headings — the "b&w" anchor) ────
+  /// Near-black warm ink. Headings, selected nav, icons.
+  static const Color ink = Color(0xFF1C1D1A);
+  static const Color inkSoft = Color(0xFF3B3C37);
+
+  /// Slightly lifted ink for filled buttons — softer than pure black.
+  static const Color inkButton = Color(0xFF2A2B24);
+
+  // ── Soft accents (used sparingly, never all at once) ───────
+  /// Muted sunrise gold — the one warm highlight.
+  static const Color accentPink = Color(0xFFE3A338);
   static const Color gold = accentPink;
   static const Color secondary = accentPink;
+
+  /// Sage green — soft cool accent for illustrations / chips.
+  static const Color sage = Color(0xFF6D9773);
+
+  /// Warm sand — quiet neutral accent.
+  static const Color sand = Color(0xFFBB8A52);
 
   /// Warm taupe — quiet neutral accent.
   static const Color tertiary = Color(0xFF8A8575);
@@ -87,7 +106,7 @@ class AppColors {
   static const LinearGradient balanceRefinedGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF2E6B4F), Color(0xFF1F4B38)],
+    colors: [Color(0xFF17543C), Color(0xFF0B3627)],
   );
 
   // ── 3D / Elevation ─────────────────────────────────────────

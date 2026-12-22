@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../../common/widgets/daylee_mark.dart';
+import '../../common/widgets/daylee_sun_clock.dart';
 import '../../core/app_info.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/router/app_router.dart';
 import '../../core/security/app_lock_policy.dart';
@@ -22,7 +23,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  static const Duration _total = Duration(milliseconds: 2200);
+  static const Duration _total = Duration(milliseconds: 2500);
 
   late final AnimationController _controller;
   late final Animation<double> _logoScale;
@@ -89,16 +90,16 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: const Color(0xFF07130F),
+        backgroundColor: const Color(0xFFDDE8DB),
         body: Container(
           width: double.infinity,
           decoration: const BoxDecoration(
             gradient: RadialGradient(
-              center: Alignment(0, -0.25),
-              radius: 1.1,
-              colors: [Color(0xFF0F4A35), Color(0xFF0A1F18), Color(0xFF07130F)],
+              center: Alignment(0, -0.15),
+              radius: 1.2,
+              colors: [Color(0xFFEDF2EA), Color(0xFFDBE7D9), Color(0xFFC7D8C5)],
               stops: [0, 0.55, 1],
             ),
           ),
@@ -113,20 +114,19 @@ class _SplashScreenState extends State<SplashScreen>
                       borderRadius: BorderRadius.circular(34),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF22C57E)
-                              .withValues(alpha: 0.30 * _logoFade.value),
-                          blurRadius: 60,
-                          spreadRadius: 2,
+                          color: AppColors.primary
+                              .withValues(alpha: 0.24 * _logoFade.value),
+                          blurRadius: 48,
+                          offset: const Offset(0, 18),
+                          spreadRadius: 1,
                         ),
                       ],
                     ),
                     child: Transform.scale(
                       scale: _logoScale.value,
-                      child: DayLeeMark(
-                        size: 132,
-                        progress: Curves.easeInOut.transform(
-                          (_controller.value / 0.8).clamp(0.0, 1.0),
-                        ),
+                      child: DayleeSunClock(
+                        size: 138,
+                        progress: _controller.value,
                       ),
                     ),
                   ),
@@ -141,17 +141,17 @@ class _SplashScreenState extends State<SplashScreen>
                         const Text(
                           AppStrings.appName,
                           style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 34,
+                            color: AppColors.primaryDark,
+                            fontSize: 36,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
+                            letterSpacing: 0.3,
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'Your day, in one place',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.7),
+                            color: AppColors.lightTextSecondary,
                             fontSize: 15,
                             letterSpacing: 0.3,
                           ),
@@ -171,9 +171,9 @@ class _SplashScreenState extends State<SplashScreen>
                           borderRadius: BorderRadius.circular(8),
                           child: LinearProgressIndicator(
                             minHeight: 3,
-                            backgroundColor: Colors.white.withValues(alpha: 0.12),
+                            backgroundColor: AppColors.primary.withValues(alpha: 0.12),
                             valueColor: const AlwaysStoppedAnimation(
-                              Color(0xFFA3E635),
+                              AppColors.accentPink,
                             ),
                           ),
                         ),
@@ -182,7 +182,7 @@ class _SplashScreenState extends State<SplashScreen>
                       Text(
                         'Version ${AppInfo.version}',
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.45),
+                          color: AppColors.lightTextHint,
                           fontSize: 12,
                           letterSpacing: 0.4,
                         ),

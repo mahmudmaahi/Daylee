@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../data/services/hive_service.dart';
 import '../../../data/services/storage_service.dart';
 import '../../../data/services/task_reminder_service.dart';
+import '../../../data/services/voice_note_service.dart';
 import '../models/task_item.dart';
 
 enum TaskView { today, upcoming, all, done }
@@ -30,6 +31,13 @@ class TasksController extends GetxController {
       StorageService.getString(_listsKey).split('|').where((e) => e.isNotEmpty),
     );
     _load();
+    _sweepVoiceOrphans();
+  }
+
+  /// Removes recording files left behind by tasks that no longer exist.
+  Future<void> _sweepVoiceOrphans() async {
+    final keep = <String>{for (final t in items) ...t.voicePaths};
+    await VoiceNoteService.sweepOrphans(keep);
   }
 
   List<String> get lists => [...defaultLists, ...customLists];
@@ -154,6 +162,7 @@ class TasksController extends GetxController {
     TaskRepeat repeat = TaskRepeat.none,
     int? reminderMin,
     List<SubTask> subtasks = const [],
+    List<String> voicePaths = const [],
     bool starred = false,
   }) async {
     final t = TaskItem(
@@ -167,6 +176,7 @@ class TasksController extends GetxController {
       repeat: due == null ? TaskRepeat.none : repeat,
       reminderMin: due == null ? null : reminderMin,
       subtasks: subtasks,
+      voicePaths: voicePaths,
       starred: starred,
       createdAtMs: DateTime.now().millisecondsSinceEpoch,
       nid: 1 + _rand.nextInt(799999999),

@@ -9,12 +9,14 @@ import 'app_typography.dart';
 ThemeData get lightTheme {
   const colorScheme = ColorScheme(
     brightness: Brightness.light,
-    primary: AppColors.primary,
+    // Ink is the interactive anchor (buttons, switches, selected states).
+    // Brand green is reserved for the hero + logo, used as an accent.
+    primary: AppColors.ink,
     onPrimary: Colors.white,
-    primaryContainer: AppColors.primaryLight,
-    onPrimaryContainer: AppColors.primaryDark,
+    primaryContainer: Color(0xFFEAE6DC),
+    onPrimaryContainer: AppColors.ink,
     secondary: AppColors.secondary,
-    onSecondary: Colors.white,
+    onSecondary: AppColors.ink,
     secondaryContainer: Color(0xFFF4E8CF),
     onSecondaryContainer: Color(0xFF5A481F),
     surface: AppColors.lightSurface,
@@ -66,17 +68,17 @@ ThemeData get lightTheme {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide: const BorderSide(color: AppColors.ink, width: 1.5),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.inkButton,
         foregroundColor: Colors.white,
         elevation: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 15),
+        shape: const StadiumBorder(),
         textStyle: GoogleFonts.inter(
           fontSize: 15,
           fontWeight: FontWeight.w600,
@@ -84,13 +86,49 @@ ThemeData get lightTheme {
         ),
       ),
     ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.inkButton,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
+        shape: const StadiumBorder(),
+        textStyle: GoogleFonts.inter(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.3,
+        ),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.ink,
+        side: const BorderSide(color: AppColors.lightBorder),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        shape: const StadiumBorder(),
+        textStyle: GoogleFonts.inter(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.3,
+        ),
+      ),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: AppColors.inkButton,
+      foregroundColor: Colors.white,
+      elevation: 3,
+      shape: StadiumBorder(),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: AppColors.ink),
+    ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.lightSurface,
-      indicatorColor: AppColors.primary.withValues(alpha: 0.16),
+      indicatorColor: AppColors.ink.withValues(alpha: 0.10),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           color: states.contains(WidgetState.selected)
-              ? AppColors.primary
+              ? AppColors.ink
               : AppColors.lightTextHint,
         ),
       ),
@@ -101,14 +139,14 @@ ThemeData get lightTheme {
               ? FontWeight.w700
               : FontWeight.w500,
           color: states.contains(WidgetState.selected)
-              ? AppColors.primary
+              ? AppColors.ink
               : AppColors.lightTextHint,
         ),
       ),
     ),
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(
       backgroundColor: AppColors.lightSurface,
-      selectedItemColor: AppColors.primary,
+      selectedItemColor: AppColors.ink,
       unselectedItemColor: AppColors.lightTextHint,
       type: BottomNavigationBarType.fixed,
       elevation: 0,

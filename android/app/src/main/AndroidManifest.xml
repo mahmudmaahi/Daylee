@@ -13,6 +13,9 @@
     <!-- In-app updates: download the new APK and hand it to the installer -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Voice notes on tasks -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <!-- Optional: weather + calculated prayer times for your location -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
