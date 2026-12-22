@@ -7,6 +7,7 @@ import '../../../common/widgets/app_global_header.dart';
 import '../../../core/constants/app_colors.dart';
 import '../controllers/tasks_controller.dart';
 import '../models/task_item.dart';
+import '../widgets/quick_voice_capture.dart';
 import 'task_editor.dart';
 
 class TasksScreen extends StatefulWidget {
@@ -78,6 +79,11 @@ class _TasksScreenState extends State<TasksScreen> {
       appBar: AppGlobalHeader(
         title: 'Tasks',
         actions: [
+          IconButton(
+            tooltip: 'Quick voice note',
+            icon: const Icon(Icons.mic_rounded),
+            onPressed: () => showQuickVoiceCapture(context),
+          ),
           IconButton(
             tooltip: 'Search',
             icon: Icon(_searching ? Icons.search_off_rounded : Icons.search_rounded),
@@ -451,6 +457,14 @@ class _TaskTile extends StatelessWidget {
                                 Icons.checklist_rounded,
                                 '${task.subDone}/${task.subtasks.length}',
                                 color: muted,
+                              ),
+                            if (task.voicePaths.isNotEmpty)
+                              _Meta(
+                                Icons.mic_rounded,
+                                task.voicePaths.length == 1
+                                    ? 'Voice'
+                                    : '${task.voicePaths.length} voice',
+                                color: AppColors.primary,
                               ),
                             _Meta(Icons.folder_outlined, task.listName, color: muted),
                           ],

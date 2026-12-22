@@ -38,6 +38,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   // Last page choices.
   late bool _prayer = NavConfig.prayerEnabled && NavConfig.has(AppTab.prayer);
   late bool _wishlist = NavConfig.has(AppTab.wishlist);
+  late bool _memories = NavConfig.has(AppTab.memories);
   late bool _weather = NavConfig.has(AppTab.weather);
   bool _location = true;
   bool _finishing = false;
@@ -47,7 +48,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     duration: const Duration(seconds: 6),
   )..repeat();
 
-  static const int _pages = 6;
+  static const int _pages = 7;
 
   @override
   void initState() {
@@ -57,6 +58,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     if (!widget.replay) {
       _prayer = true;
       _wishlist = true;
+      _memories = false;
       _weather = false;
     }
   }
@@ -90,6 +92,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       AppTab.tasks,
       if (_prayer) AppTab.prayer,
       if (_wishlist) AppTab.wishlist,
+      if (_memories) AppTab.memories,
       if (_weather) AppTab.weather,
       AppTab.settings,
     ];
@@ -156,21 +159,30 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         art: _WishArt(t: _loop),
       ),
       _PageData(
+        title: 'Keep your moments',
+        body:
+            'A private scrapbook for the days worth remembering — photos and video, the place, a few words, a rating or a voice note. Revisit them by feed, calendar or “On this day”.',
+        art: _MemoriesArt(t: _loop),
+      ),
+      _PageData(
         title: 'Make it yours',
         body: 'Choose what shows in your bottom bar. You can change this any time in Settings.',
         art: _ChoiceArt(
           prayer: _prayer,
           wishlist: _wishlist,
+          memories: _memories,
           weather: _weather,
         ),
         extra: _Choices(
           prayer: _prayer,
           wishlist: _wishlist,
+          memories: _memories,
           weather: _weather,
           location: _location,
           showLocation: !widget.replay,
           onPrayer: (v) => setState(() => _prayer = v),
           onWishlist: (v) => setState(() => _wishlist = v),
+          onMemories: (v) => setState(() => _memories = v),
           onWeather: (v) => setState(() => _weather = v),
           onLocation: (v) => setState(() => _location = v),
         ),
@@ -829,15 +841,136 @@ class _WishArt extends StatelessWidget {
   }
 }
 
+class _MemoriesArt extends StatelessWidget {
+  const _MemoriesArt({required this.t});
+
+  final Animation<double> t;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    // A small fan of photo cards that breathes, with a pin, a heart and a
+    // play badge — the pieces of a memory.
+    final cards = <(Color, Color, IconData, double)>[
+      (const Color(0xFFBB8A52), const Color(0xFFD9B98A), Icons.landscape_rounded, -0.18),
+      (const Color(0xFF6D9773), const Color(0xFF8FB596), Icons.restaurant_rounded, 0.0),
+      (const Color(0xFF2E6B4F), const Color(0xFF4E8E6E), Icons.celebration_rounded, 0.18),
+    ];
+    return AnimatedBuilder(
+      animation: t,
+      builder: (context, _) {
+        final v = t.value * 2 * math.pi;
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            for (var i = 0; i < cards.length; i++)
+              Transform.translate(
+                offset: Offset((i - 1) * 74.0, math.sin(v + i) * 7 - (i == 1 ? 6 : 0)),
+                child: Transform.rotate(
+                  angle: cards[i].$4 + math.sin(v + i) * 0.02,
+                  child: Container(
+                    width: 132,
+                    height: 168,
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.16),
+                          blurRadius: 18,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [cards[i].$1, cards[i].$2],
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(cards[i].$3,
+                                color: Colors.white.withValues(alpha: 0.85), size: 34),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          height: 7,
+                          width: 70,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            // Location pin floating over the top card.
+            Transform.translate(
+              offset: Offset(64, -78 + math.sin(v) * 4),
+              child: _Badge(Icons.place_rounded, const Color(0xFFE3524F)),
+            ),
+            Transform.translate(
+              offset: Offset(-78, -58 + math.cos(v) * 4),
+              child: _Badge(Icons.favorite_rounded, const Color(0xFFE3A338)),
+            ),
+            Transform.translate(
+              offset: Offset(-6, 92 + math.sin(v * 1.2) * 3),
+              child: _Badge(Icons.graphic_eq_rounded, primary),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge(this.icon, this.color);
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Icon(icon, color: color, size: 22),
+    );
+  }
+}
+
 class _ChoiceArt extends StatelessWidget {
   const _ChoiceArt({
     required this.prayer,
     required this.wishlist,
+    required this.memories,
     required this.weather,
   });
 
   final bool prayer;
   final bool wishlist;
+  final bool memories;
   final bool weather;
 
   @override
@@ -849,6 +982,7 @@ class _ChoiceArt extends StatelessWidget {
       AppTab.tasks,
       if (prayer) AppTab.prayer,
       if (wishlist) AppTab.wishlist,
+      if (memories) AppTab.memories,
       if (weather) AppTab.weather,
       AppTab.settings,
     ];
@@ -913,17 +1047,19 @@ class _Choices extends StatelessWidget {
   const _Choices({
     required this.prayer,
     required this.wishlist,
+    required this.memories,
     required this.weather,
     required this.location,
     required this.showLocation,
     required this.onPrayer,
     required this.onWishlist,
+    required this.onMemories,
     required this.onWeather,
     required this.onLocation,
   });
 
-  final bool prayer, wishlist, weather, location, showLocation;
-  final ValueChanged<bool> onPrayer, onWishlist, onWeather, onLocation;
+  final bool prayer, wishlist, memories, weather, location, showLocation;
+  final ValueChanged<bool> onPrayer, onWishlist, onMemories, onWeather, onLocation;
 
   @override
   Widget build(BuildContext context) {
@@ -942,6 +1078,7 @@ class _Choices extends StatelessWidget {
       children: [
         tile(Icons.mosque_rounded, 'Prayer times', 'Times, reminders, sunrise & sunset', prayer, onPrayer),
         tile(Icons.favorite_rounded, 'Wishlist', 'Wishes with photos, videos and priorities', wishlist, onWishlist),
+        tile(Icons.auto_stories_rounded, 'Memories', 'A private scrapbook of your moments', memories, onMemories),
         tile(Icons.wb_cloudy_rounded, 'Weather tab', 'Full forecast page', weather, onWeather),
         if (showLocation)
           tile(Icons.my_location_rounded, 'Use my location',

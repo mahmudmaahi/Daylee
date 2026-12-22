@@ -4,7 +4,7 @@
 
 # DayLee
 
-**A private, offline-first daily companion: track every taka, finish your tasks, never miss a prayer, plan your wishes, check the weather.**
+**A private, offline-first daily companion: track every taka, finish your tasks, never miss a prayer, plan your wishes, keep your memories, check the weather.**
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.35-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Platform](https://img.shields.io/badge/platform-Android-3DDC84)](#getting-started)
@@ -16,13 +16,12 @@
 DayLee keeps your money, your prayer times and your day in one small app. Everything is stored on your phone —
 there is no account, no server and no tracking.
 
-## Screenshots
+## A guided welcome
+
+A short animated tour introduces each part of the app on first run — and you can replay it any time from **Settings → Replay the welcome tour**.
 
 <p>
-  <img src="docs/screenshots/06-home.jpg" width="170" /> <img src="docs/screenshots/12-finance.jpg" width="170" /> <img src="docs/screenshots/07-tasks.jpg" width="170" /> <img src="docs/screenshots/09-wishlist.jpg" width="170" /> <img src="docs/screenshots/11-prayers.jpg" width="170" />
-</p>
-<p>
-  <img src="docs/screenshots/16-pdf-statement.png" width="260" /> <img src="docs/screenshots/15-export.jpg" width="170" /> <img src="docs/screenshots/13-navigation-settings.jpg" width="170" /> <img src="docs/screenshots/10-wish-parts-total.jpg" width="170" />
+  <img src="docs/screenshots/01-welcome.jpg" width="150" /> <img src="docs/screenshots/02-money-intro.jpg" width="150" /> <img src="docs/screenshots/03-prayer-intro.jpg" width="150" /> <img src="docs/screenshots/04-weather-intro.jpg" width="150" /> <img src="docs/screenshots/05-wishlist-intro.jpg" width="150" /> <img src="docs/screenshots/06-memories-intro.jpg" width="150" />
 </p>
 
 ## Features
@@ -41,6 +40,7 @@ there is no account, no server and no tracking.
 ### ✅ Tasks
 - Due dates and times, **reminders**, **repeating** tasks (daily, weekdays, weekly, monthly), priorities and your own lists.
 - A **checklist** inside each task with progress, starring, search, swipe to finish or delete (with undo).
+- **Voice notes**: record a quick clip on a task, or use the one-tap quick-capture to save a thought as a new task.
 - Today / Upcoming / All / Done views, a daily progress ring, and a Today card on Home.
 
 ### 🎁 Wishlist
@@ -48,6 +48,17 @@ there is no account, no server and no tracking.
 - **Drag to set priority**, a tier (Must have / Want / Someday), saved-so-far progress and a target date with a per-day amount.
 - **Parts and options**: a PC wish can hold CPU, GPU, case…; a watch can hold straps. Every part has its own price and can be ticked in or out; the main list shows the total.
 - "Affordable now" hint from your free money, and mark-as-bought that can record the expense.
+
+### 📸 Memories (opt-in)
+A private scrapbook for the days worth remembering. Each memory can hold **photos and video**, the **date**, a **category**
+(Food, Travel, Events, Social, Shopping, Education, Daily Life, Entertainment, Others — plus your own, with a chosen icon),
+a **location** (use your current spot or search a place by name, and open it later in Maps), a **description**, **tags**,
+an optional **rating** and a **voice note** — only a title or a photo is needed to save.
+- A photo-centric home with **On this day**, categories, favorites and a recent feed.
+- Browse by **feed** or **calendar**, and **search** across titles, places, tags and categories.
+- Open a memory full-screen: swipe the gallery, play the voice note, toggle a favorite, and **share** it.
+- Everything stays on your phone; media lives in the app's private folder and is cleaned up when a memory is deleted.
+- Off by default — turn it on in the welcome tour or **Settings → Navigation bar**.
 
 ### 🕌 Prayer
 - **Offline prayer times** for your location (Karachi, MWL, Egyptian, Umm al-Qura, ISNA, Singapore, Turkey; Hanafi or Shafi'i Asr).
@@ -72,6 +83,8 @@ turn the Prayers tab off; a separate *Prayer features* switch decides whether pr
   coordinates sent to the weather service below.
 - Network calls (only when location is enabled): [Open-Meteo](https://open-meteo.com) for weather and
   [BigDataCloud](https://www.bigdatacloud.com) for the city name.
+- Tagging a memory with a place sends only the coordinates or the words you type: [BigDataCloud](https://www.bigdatacloud.com)
+  turns your current spot into a place name, and [OpenStreetMap Nominatim](https://nominatim.org) answers a place search.
 - Checking for updates contacts the GitHub API (the repository's `updates/` folder and its Releases) only when you tap *Check*, and adding a product link to
   a wish fetches that page to read its title, picture and price.
 
@@ -184,7 +197,8 @@ lib/
     ├── prayer_reminder/       # prayer times + custom reminders
     ├── profile/               # settings, backup, export, updates, about
     ├── security/              # app lock
-    ├── tasks/                 # to-dos, reminders, repeats, checklists
+    ├── tasks/                 # to-dos, reminders, repeats, checklists, voice notes
+    ├── memories/              # scrapbook: photos, places, calendar, voice
     ├── weather/               # weather page + animated skies
     └── wishlist/              # wishes, parts/options, media
 tool/                          # bump_version, build_apk, make_icons (logo + launcher icons)

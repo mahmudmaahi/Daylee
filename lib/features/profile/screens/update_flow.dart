@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../common/widgets/daylee_mark.dart';
+import '../../../common/widgets/daylee_sun_clock.dart';
 import '../../../core/app_info.dart';
 import '../../../data/services/update_service.dart';
 
@@ -180,7 +180,7 @@ class _UpdatingDialog extends StatelessWidget {
                         TweenAnimationBuilder<double>(
                           tween: Tween(begin: 0, end: v),
                           duration: const Duration(milliseconds: 250),
-                          builder: (_, t, _) => DayLeeMark(size: 82, progress: t),
+                          builder: (_, t, _) => DayleeSunClock(size: 82, progress: t),
                         ),
                       ],
                     ),

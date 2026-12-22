@@ -84,6 +84,7 @@ class TaskItem {
     this.repeat = TaskRepeat.none,
     this.reminderMin,
     this.subtasks = const [],
+    this.voicePaths = const [],
     this.starred = false,
     this.done = false,
     this.completedAtMs,
@@ -104,6 +105,9 @@ class TaskItem {
   /// Minutes before the due time to remind (0 = at the time). Null = none.
   final int? reminderMin;
   final List<SubTask> subtasks;
+
+  /// Filenames (in the app documents dir) of recorded voice notes.
+  final List<String> voicePaths;
   final bool starred;
   final bool done;
   final int? completedAtMs;
@@ -148,6 +152,7 @@ class TaskItem {
     TaskRepeat? repeat,
     Object? reminderMin = _keep,
     List<SubTask>? subtasks,
+    List<String>? voicePaths,
     bool? starred,
     bool? done,
     Object? completedAtMs = _keep,
@@ -166,6 +171,7 @@ class TaskItem {
           ? this.reminderMin
           : reminderMin as int?,
       subtasks: subtasks ?? this.subtasks,
+      voicePaths: voicePaths ?? this.voicePaths,
       starred: starred ?? this.starred,
       done: done ?? this.done,
       completedAtMs: identical(completedAtMs, _keep)
@@ -190,6 +196,7 @@ class TaskItem {
     'rep': repeat.name,
     'rem': reminderMin,
     'subs': subtasks.map((s) => s.toMap()).toList(),
+    'voice': voicePaths,
     'star': starred,
     'done': done,
     'doneAt': completedAtMs,
@@ -222,6 +229,9 @@ class TaskItem {
         subtasks: [
           for (final s in (m['subs'] as List? ?? const []))
             SubTask.fromMap(s as Map),
+        ],
+        voicePaths: [
+          for (final v in (m['voice'] as List? ?? const [])) v as String,
         ],
         starred: m['star'] == true,
         done: m['done'] == true,

@@ -18,6 +18,8 @@ import '../../features/tasks/bindings/tasks_binding.dart';
 import '../../features/tasks/screens/tasks_screen.dart';
 import '../../features/wishlist/bindings/wishlist_binding.dart';
 import '../../features/wishlist/screens/wishlist_screen.dart';
+import '../../features/memories/bindings/memories_binding.dart';
+import '../../features/memories/screens/memories_screen.dart';
 
 /// Named route constants
 class AppRoutes {
@@ -37,6 +39,7 @@ class AppRoutes {
   static const String prayer = '/prayer';
   static const String weather = '/weather';
   static const String wishlist = '/wishlist';
+  static const String memories = '/memories';
   static const String tasks = '/tasks';
   static const String profile = '/profile';
   static const String securitySettings = '/profile/security';
@@ -132,6 +135,13 @@ final List<GetPage> appPages = [
     name: AppRoutes.wishlist,
     page: () => const WishlistScreen(),
     binding: WishlistBinding(),
+    transition: Transition.rightToLeft,
+    transitionDuration: const Duration(milliseconds: 250),
+  ),
+  GetPage(
+    name: AppRoutes.memories,
+    page: () => const MemoriesScreen(),
+    binding: MemoriesBinding(),
     transition: Transition.rightToLeft,
     transitionDuration: const Duration(milliseconds: 250),
   ),

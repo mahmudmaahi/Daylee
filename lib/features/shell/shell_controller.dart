@@ -66,6 +66,7 @@ class ShellController extends GetxController {
       AppTab.prayer => AppRoutes.prayer,
       AppTab.tasks => AppRoutes.tasks,
       AppTab.wishlist => AppRoutes.wishlist,
+      AppTab.memories => AppRoutes.memories,
       AppTab.weather => AppRoutes.weather,
       AppTab.settings => AppRoutes.profile,
     };

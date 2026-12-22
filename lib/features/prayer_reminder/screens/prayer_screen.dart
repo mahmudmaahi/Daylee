@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import '../../../common/widgets/elastic_refresh.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
@@ -12,6 +13,7 @@ import '../../../data/services/location_service.dart';
 import '../../../data/services/prayer_times_service.dart';
 import '../controllers/prayer_controller.dart';
 import '../models/prayer_schedule.dart';
+import '../widgets/mosque_scene.dart';
 
 class PrayerScreen extends GetView<PrayerController> {
   const PrayerScreen({super.key});
@@ -27,7 +29,7 @@ class PrayerScreen extends GetView<PrayerController> {
       ),
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
+        child: ElasticRefresh(
           onRefresh: () async {
             controller.refreshTimes();
             await controller.syncNotifications();
@@ -42,9 +44,15 @@ class PrayerScreen extends GetView<PrayerController> {
             ),
             children: [
               _Hero(controller: controller),
+              const SizedBox(height: AppSpacing.sm),
+              _DatePill(controller: controller),
               const SizedBox(height: AppSpacing.md),
               _HealthCard(controller: controller),
-              _TodayCard(controller: controller),
+              _TimesSection(controller: controller),
+              const SizedBox(height: AppSpacing.lg),
+              _OtherPrayersSection(controller: controller),
+              const SizedBox(height: AppSpacing.lg),
+              _ForbiddenSection(controller: controller),
               const SizedBox(height: AppSpacing.lg),
               _CustomSection(controller: controller),
             ],
@@ -77,129 +85,165 @@ class _Hero extends StatelessWidget {
           ? status.remaining
           : next?.time.difference(status.now);
 
+      final rangeText = current != null
+          ? '${timeFmt.format(current.time)} – ${timeFmt.format(status.windowEnd)}'
+          : (next != null ? 'begins ${timeFmt.format(next.time)}' : '');
+      final rakat = headline == null ? 0 : _rakatFor(headline.key);
+
       return Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        height: 342,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [AppColors.prayerDawnTop, AppColors.prayerDawnBottom],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
           borderRadius: BorderRadius.circular(AppRadius.xl),
+          boxShadow: AppColors.softElevation,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.mosque_rounded, color: AppColors.prayerGlow),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    current != null
-                        ? 'Current prayer'
-                        : (next == null ? 'Prayer times' : 'Next prayer'),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.85),
-                    ),
-                  ),
+            MosqueScene(borderRadius: BorderRadius.circular(AppRadius.xl)),
+            // Scrim for text legibility (top + bottom).
+            DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.26),
+                    Colors.black.withValues(alpha: 0.02),
+                    Colors.black.withValues(alpha: 0.30),
+                  ],
+                  stops: const [0, 0.5, 1],
                 ),
-                IconButton(
-                  tooltip: muted ? 'Unmute reminders' : 'Mute all reminders',
-                  onPressed: () => controller.setMuteAll(!muted),
-                  icon: Icon(
-                    muted
-                        ? Icons.notifications_off_rounded
-                        : Icons.notifications_active_rounded,
-                    color: muted ? Colors.white54 : AppColors.prayerGlow,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Prayer settings',
-                  onPressed: () => _PrayerSettingsSheet.open(context),
-                  icon: const Icon(Icons.tune_rounded, color: Colors.white),
-                ),
-              ],
+              ),
             ),
-            if (headline != null) ...[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(
+                  Row(
+                    children: [
+                      Text(
+                        'Now',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: AppColors.onHero.withValues(alpha: 0.85),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const Spacer(),
+                      if (rakat > 0)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(AppRadius.full),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.25),
+                            ),
+                          ),
+                          child: Text(
+                            '$rakat Rakat',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: AppColors.onHero,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      _HeroIcon(
+                        icon: muted
+                            ? Icons.notifications_off_rounded
+                            : Icons.notifications_active_rounded,
+                        tooltip: muted ? 'Unmute' : 'Mute all',
+                        onTap: () => controller.setMuteAll(!muted),
+                      ),
+                      _HeroIcon(
+                        icon: Icons.tune_rounded,
+                        tooltip: 'Prayer settings',
+                        onTap: () => _PrayerSettingsSheet.open(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (headline != null)
+                    Text(
                       headline.name,
-                      style: theme.textTheme.displaySmall?.copyWith(
+                      style: theme.textTheme.headlineMedium?.copyWith(
                         color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                  Text(
-                    _hms(left),
-                    style: const TextStyle(
-                      color: AppColors.prayerMoon,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                  if (rangeText.isNotEmpty)
+                    Text(
+                      rangeText,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: AppColors.onHero.withValues(alpha: 0.9),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
+                  const Spacer(),
+                  if (headline != null)
+                    Center(
+                      child: Column(
+                        children: [
+                          Text(
+                            current != null
+                                ? 'Next · ${status.windowLabel}'
+                                : 'Next prayer',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: AppColors.onHero.withValues(alpha: 0.85),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _hms(left),
+                            style: const TextStyle(
+                              color: AppColors.onHero,
+                              fontSize: 40,
+                              height: 1.05,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.place_rounded,
+                        size: 16,
+                        color: AppColors.onHero,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          controller.locationLabel.value,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.onHero.withValues(alpha: 0.9),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      if (controller.usingDefaultLocation.value)
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.prayerGlow,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          onPressed: () => _useLocation(context),
+                          child: const Text('Use my location'),
+                        ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 2),
-              Text(
-                current != null
-                    ? 'Started ${timeFmt.format(current.time)}  •  time left until ${status.windowLabel} (${timeFmt.format(status.windowEnd)})'
-                    : 'At ${timeFmt.format(next!.time)}  •  starts in ${_countdown(left)}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: AppColors.prayerMoon,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.full),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: status.progress),
-                  duration: const Duration(milliseconds: 900),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, v, _) => LinearProgressIndicator(
-                    value: v,
-                    minHeight: 8,
-                    backgroundColor: Colors.white.withValues(alpha: 0.18),
-                    valueColor: const AlwaysStoppedAnimation(
-                      AppColors.prayerAccent,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                const Icon(
-                  Icons.place_rounded,
-                  size: 16,
-                  color: Colors.white70,
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    controller.locationLabel.value,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.white70,
-                    ),
-                  ),
-                ),
-                if (controller.usingDefaultLocation.value)
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.prayerGlow,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    onPressed: () => _useLocation(context),
-                    child: const Text('Use my location'),
-                  ),
-              ],
             ),
           ],
         ),
@@ -227,14 +271,112 @@ class _Hero extends StatelessWidget {
     return '${two(total ~/ 3600)}:${two((total % 3600) ~/ 60)}:${two(total % 60)}';
   }
 
-  static String _countdown(Duration? d) {
-    if (d == null) return '-';
-    final minutes = d.inMinutes;
-    if (minutes < 1) return 'under a minute';
-    final h = minutes ~/ 60;
-    final m = minutes % 60;
-    if (h == 0) return '$m min';
-    return '${h}h ${m}m';
+}
+
+// ── Hero helpers ──────────────────────────────────────────────
+
+int _rakatFor(PrayerKey key) {
+  switch (key) {
+    case PrayerKey.fajr:
+      return 2;
+    case PrayerKey.dhuhr:
+      return 4;
+    case PrayerKey.asr:
+      return 4;
+    case PrayerKey.maghrib:
+      return 3;
+    case PrayerKey.isha:
+      return 4;
+    case PrayerKey.sunrise:
+    case PrayerKey.sunset:
+      return 0;
+  }
+}
+
+String _arabicFor(PrayerKey key) {
+  switch (key) {
+    case PrayerKey.fajr:
+      return 'صلاة الفجر';
+    case PrayerKey.sunrise:
+      return 'الشروق';
+    case PrayerKey.dhuhr:
+      return 'صلاة الظهر';
+    case PrayerKey.asr:
+      return 'صلاة العصر';
+    case PrayerKey.maghrib:
+      return 'صلاة المغرب';
+    case PrayerKey.sunset:
+      return 'الغروب';
+    case PrayerKey.isha:
+      return 'صلاة العشاء';
+  }
+}
+
+class _HeroIcon extends StatelessWidget {
+  const _HeroIcon({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      onPressed: onTap,
+      icon: Icon(icon, color: AppColors.onHero, size: 20),
+    );
+  }
+}
+
+// ── Date pill ─────────────────────────────────────────────────
+
+class _DatePill extends StatelessWidget {
+  const _DatePill({required this.controller});
+
+  final PrayerController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        border: Border.all(
+          color: theme.colorScheme.primary.withValues(alpha: 0.14),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.calendar_today_rounded,
+            size: 15,
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            DateFormat('EEEE, d MMMM yyyy').format(now),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -340,54 +482,97 @@ class _Problem extends StatelessWidget {
   }
 }
 
-// ── Today ─────────────────────────────────────────────────────
+// ── Prayer times list ─────────────────────────────────────────
 
-class _TodayCard extends StatelessWidget {
-  const _TodayCard({required this.controller});
+String _fmt(DateTime t) => DateFormat.jm().format(t);
+
+/// The time a prayer's window closes: the next listed time that is strictly
+/// later (so a same-minute sunset doesn't zero out Maghrib), wrapping to the
+/// next day's first entry for Isha. Non-prayers (sunrise/sunset) get no range.
+DateTime? _windowEnd(List<PrayerTimeEntry> times, int i) {
+  if (!times[i].key.isPrayer) return null;
+  for (int j = i + 1; j < times.length; j++) {
+    if (times[j].time.isAfter(times[i].time)) return times[j].time;
+  }
+  return times.first.time;
+}
+
+class _TimesSection extends StatelessWidget {
+  const _TimesSection({required this.controller});
 
   final PrayerController controller;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final timeFmt = DateFormat.jm();
-
     return Obx(() {
       controller.nowMs.value;
       final times = controller.todayTimes;
       final current = controller.status.current;
       final auto = controller.autoEnabled.value;
+      final muted = controller.muteAllReminders.value;
 
-      return AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SectionTitle(
-              'Today',
-              trailing: Text(
-                DateFormat('EEE, d MMM').format(DateTime.now()),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+      if (!auto) {
+        return AppCard(
+          child: Text(
+            'Calculated prayer times are off. Turn them on in prayer settings.',
+            style: theme.textTheme.bodySmall,
+          ),
+        );
+      }
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionTitle('Prayer times'),
+          // Master "All notifications" toggle.
+          Container(
+            margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: 4,
             ),
-            if (!auto)
-              Text(
-                'Calculated prayer times are off. Turn them on in prayer settings.',
-                style: theme.textTheme.bodySmall,
-              )
-            else
-              for (final p in times)
-                _PrayerRow(
-                  controller: controller,
-                  entry: p,
-                  isNext: current != null &&
-                      current.key == p.key &&
-                      current.time.day == p.time.day,
-                  clock: timeFmt.format(p.time),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              boxShadow: AppColors.softElevation,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  muted
+                      ? Icons.notifications_off_rounded
+                      : Icons.notifications_active_rounded,
+                  color: muted
+                      ? theme.colorScheme.outline
+                      : theme.colorScheme.primary,
                 ),
-          ],
-        ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    'All notifications',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Switch.adaptive(
+                  value: !muted,
+                  onChanged: (v) => controller.setMuteAll(!v),
+                ),
+              ],
+            ),
+          ),
+          for (int i = 0; i < times.length; i++)
+            _PrayerCardRow(
+              controller: controller,
+              entry: times[i],
+              end: _windowEnd(times, i),
+              isNext: current != null &&
+                  current.key == times[i].key &&
+                  current.time.day == times[i].time.day,
+            ),
+        ],
       );
     });
   }
@@ -412,18 +597,18 @@ IconData _iconFor(PrayerKey key) {
   }
 }
 
-class _PrayerRow extends StatelessWidget {
-  const _PrayerRow({
+class _PrayerCardRow extends StatelessWidget {
+  const _PrayerCardRow({
     required this.controller,
     required this.entry,
+    required this.end,
     required this.isNext,
-    required this.clock,
   });
 
   final PrayerController controller;
   final PrayerTimeEntry entry;
+  final DateTime? end;
   final bool isNext;
-  final String clock;
 
   @override
   Widget build(BuildContext context) {
@@ -433,25 +618,42 @@ class _PrayerRow extends StatelessWidget {
     final primary = theme.colorScheme.primary;
     final dim = passed && !isNext;
     final remind = controller.remindFor(entry.key);
+    final value = end != null ? '${_fmt(entry.time)} – ${_fmt(end!)}' : _fmt(entry.time);
 
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 3),
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: isNext ? primary.withValues(alpha: 0.10) : null,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: isNext ? Border.all(color: primary.withValues(alpha: 0.5)) : null,
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        boxShadow: AppColors.softElevation,
+        border: isNext
+            ? Border.all(color: primary.withValues(alpha: 0.6), width: 1.5)
+            : null,
       ),
       child: Opacity(
-        opacity: dim ? 0.5 : 1,
+        opacity: dim ? 0.55 : 1,
         child: Row(
           children: [
-            Icon(
-              _iconFor(entry.key),
-              color: isNext ? primary : theme.colorScheme.onSurfaceVariant,
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: isPrayer
+                    ? primary.withValues(alpha: isNext ? 0.16 : 0.08)
+                    : theme.colorScheme.onSurface.withValues(alpha: 0.05),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                _iconFor(entry.key),
+                size: 20,
+                color: isPrayer
+                    ? primary
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -461,24 +663,25 @@ class _PrayerRow extends StatelessWidget {
                   Text(
                     entry.name,
                     style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
+                      color: isNext ? primary : null,
                     ),
                   ),
-                  if (controller.offsetFor(entry.key) != 0)
-                    Text(
-                      '${controller.offsetFor(entry.key) > 0 ? '+' : ''}${controller.offsetFor(entry.key)} min adjusted',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                  Text(
+                    _arabicFor(entry.key),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
+                  ),
                 ],
               ),
             ),
+            const SizedBox(width: 6),
             Text(
-              clock,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: isNext ? primary : null,
+              value,
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: isNext ? primary : theme.colorScheme.onSurface,
               ),
             ),
             if (isPrayer)
@@ -490,13 +693,201 @@ class _PrayerRow extends StatelessWidget {
                   remind
                       ? Icons.notifications_active_rounded
                       : Icons.notifications_off_outlined,
+                  size: 20,
                   color: remind ? primary : theme.colorScheme.outline,
                 ),
               )
             else
-              const SizedBox(width: 40),
+              const SizedBox(width: 8),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ── Other prayers (derived) ───────────────────────────────────
+
+class _OtherPrayersSection extends StatelessWidget {
+  const _OtherPrayersSection({required this.controller});
+
+  final PrayerController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      controller.nowMs.value;
+      if (!controller.autoEnabled.value) return const SizedBox.shrink();
+      final map = {for (final e in controller.todayTimes) e.key: e.time};
+      final fajr = map[PrayerKey.fajr];
+      final sunrise = map[PrayerKey.sunrise];
+      final dhuhr = map[PrayerKey.dhuhr];
+      final maghrib = map[PrayerKey.maghrib];
+      if (fajr == null ||
+          sunrise == null ||
+          dhuhr == null ||
+          maghrib == null) {
+        return const SizedBox.shrink();
+      }
+      final zawal = dhuhr.subtract(const Duration(minutes: 6));
+      final ishraqStart = sunrise.add(const Duration(minutes: 15));
+      final chashtStart = sunrise.add(
+        Duration(minutes: (zawal.difference(sunrise).inMinutes * 0.6).round()),
+      );
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionTitle('Other prayers'),
+          _InfoTimeRow(
+            icon: Icons.bedtime_outlined,
+            iconColor: AppColors.info,
+            title: 'Tahajjud ends',
+            value: _fmt(fajr),
+          ),
+          _InfoTimeRow(
+            icon: Icons.ramen_dining_outlined,
+            iconColor: AppColors.warning,
+            title: 'Sehri ends',
+            value: _fmt(fajr),
+          ),
+          _InfoTimeRow(
+            icon: Icons.wb_twilight_rounded,
+            iconColor: AppColors.accentPink,
+            title: 'Ishraq',
+            value: '${_fmt(ishraqStart)} – ${_fmt(zawal)}',
+          ),
+          _InfoTimeRow(
+            icon: Icons.light_mode_outlined,
+            iconColor: AppColors.warning,
+            title: 'Chasht (Duha)',
+            value: '${_fmt(chashtStart)} – ${_fmt(zawal)}',
+          ),
+          _InfoTimeRow(
+            icon: Icons.dinner_dining_outlined,
+            iconColor: AppColors.success,
+            title: 'Iftar begins',
+            value: _fmt(maghrib),
+          ),
+        ],
+      );
+    });
+  }
+}
+
+// ── Forbidden times (derived) ─────────────────────────────────
+
+class _ForbiddenSection extends StatelessWidget {
+  const _ForbiddenSection({required this.controller});
+
+  final PrayerController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Obx(() {
+      controller.nowMs.value;
+      if (!controller.autoEnabled.value) return const SizedBox.shrink();
+      final map = {for (final e in controller.todayTimes) e.key: e.time};
+      final sunrise = map[PrayerKey.sunrise];
+      final dhuhr = map[PrayerKey.dhuhr];
+      final sunset = map[PrayerKey.sunset];
+      final maghrib = map[PrayerKey.maghrib];
+      if (sunrise == null ||
+          dhuhr == null ||
+          sunset == null ||
+          maghrib == null) {
+        return const SizedBox.shrink();
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle(
+            'Forbidden times',
+            trailing: Tooltip(
+              message:
+                  'Offering prayer is discouraged during these short windows.',
+              triggerMode: TooltipTriggerMode.tap,
+              child: Icon(
+                Icons.info_outline_rounded,
+                size: 18,
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ),
+          _InfoTimeRow(
+            icon: Icons.block_rounded,
+            iconColor: AppColors.error,
+            title: 'After sunrise',
+            value:
+                '${_fmt(sunrise)} – ${_fmt(sunrise.add(const Duration(minutes: 15)))}',
+          ),
+          _InfoTimeRow(
+            icon: Icons.block_rounded,
+            iconColor: AppColors.error,
+            title: 'Midday (Zawal)',
+            value:
+                '${_fmt(dhuhr.subtract(const Duration(minutes: 6)))} – ${_fmt(dhuhr)}',
+          ),
+          _InfoTimeRow(
+            icon: Icons.block_rounded,
+            iconColor: AppColors.error,
+            title: 'Before sunset',
+            value: '${_fmt(sunset)} – ${_fmt(maghrib)}',
+          ),
+        ],
+      );
+    });
+  }
+}
+
+class _InfoTimeRow extends StatelessWidget {
+  const _InfoTimeRow({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.value,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        boxShadow: AppColors.softElevation,
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: iconColor),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              title,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+        ],
       ),
     );
   }

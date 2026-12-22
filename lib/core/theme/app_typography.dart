@@ -77,28 +77,29 @@ TextTheme buildAppTextTheme({required bool isDark}) {
   );
 
   return base.copyWith(
-    headlineLarge: GoogleFonts.plusJakartaSans(
+    // Editorial serif for display + headings — premium, distinctive.
+    headlineLarge: GoogleFonts.fraunces(
       fontSize: 34,
-      height: 1.2,
-      fontWeight: FontWeight.w800,
-      color: primaryText,
-    ),
-    headlineMedium: GoogleFonts.plusJakartaSans(
-      fontSize: 28,
-      height: 1.2,
+      height: 1.15,
       fontWeight: FontWeight.w700,
       color: primaryText,
     ),
-    headlineSmall: GoogleFonts.plusJakartaSans(
+    headlineMedium: GoogleFonts.fraunces(
+      fontSize: 28,
+      height: 1.18,
+      fontWeight: FontWeight.w700,
+      color: primaryText,
+    ),
+    headlineSmall: GoogleFonts.fraunces(
       fontSize: 24,
       height: 1.2,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       color: primaryText,
     ),
-    titleLarge: GoogleFonts.plusJakartaSans(
-      fontSize: 20,
-      height: 1.3,
-      fontWeight: FontWeight.w700,
+    titleLarge: GoogleFonts.fraunces(
+      fontSize: 21,
+      height: 1.25,
+      fontWeight: FontWeight.w600,
       color: primaryText,
     ),
     titleMedium: GoogleFonts.plusJakartaSans(

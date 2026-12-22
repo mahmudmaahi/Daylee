@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import '../../core/security/app_lock_policy.dart';
 
 import 'storage_service.dart';
@@ -135,6 +137,72 @@ class LocationService {
         );
       }
       return cached;
+    }
+  }
+
+  /// A single real fix for one-off use (e.g. tagging a memory). Requests
+  /// permission if needed but does NOT flip the global [enabled] preference.
+  /// Returns null when a real fix could not be obtained.
+  static Future<AppLocation?> oneShotFix() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        AppLockPolicy.expectExternal();
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever ||
+          permission == LocationPermission.unableToDetermine) {
+        return null;
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      return AppLocation(
+        latitude: position.latitude,
+        longitude: position.longitude,
+        isReal: true,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Human-readable place name for a coordinate (free, no API key). Returns
+  /// '' on any failure — callers treat an empty string as "no place".
+  static Future<String> describe(double lat, double lon) async {
+    try {
+      final uri = Uri.https(
+        'api.bigdatacloud.net',
+        '/data/reverse-geocode-client',
+        {
+          'latitude': lat.toStringAsFixed(4),
+          'longitude': lon.toStringAsFixed(4),
+          'localityLanguage': 'en',
+        },
+      );
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return '';
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final city = (json['city'] as String?)?.trim() ?? '';
+      final locality = (json['locality'] as String?)?.trim() ?? '';
+      final region = (json['principalSubdivision'] as String?)?.trim() ?? '';
+      final country = (json['countryName'] as String?)?.trim() ?? '';
+      final place = city.isNotEmpty ? city : locality;
+      final parts = <String>[
+        if (place.isNotEmpty) place,
+        if (country.isNotEmpty)
+          country
+        else if (region.isNotEmpty)
+          region,
+      ];
+      return parts.join(', ');
+    } catch (_) {
+      return '';
     }
   }
 

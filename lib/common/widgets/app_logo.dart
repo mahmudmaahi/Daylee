@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_strings.dart';
-import 'daylee_mark.dart';
+import 'daylee_sun_clock.dart';
 
 /// The DayLee mark.
 class AppLogo extends StatelessWidget {
@@ -43,6 +43,6 @@ class AppIconImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DayLeeMark(size: size);
+    return DayleeSunClock(size: size, live: true);
   }
 }

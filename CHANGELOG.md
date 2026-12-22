@@ -4,6 +4,23 @@ All notable changes to DayLee are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/). The number after `+` is the build number (Android `versionCode`).
 
+## [Unreleased]
+
+### Added
+- **Memories** — a private, opt-in scrapbook for the days worth remembering. Each memory holds photos and video, a date,
+  a category (nine built-in, plus your own with a chosen icon), a location (your current spot or a place searched by name,
+  reopenable in Maps), a description, tags, an optional rating and a voice note; a title or a single photo is enough to save.
+  A photo-centric home with **On this day**, categories, favorites and a recent feed; browse by **feed** or **calendar**;
+  **search** across titles, places, tags and categories; open a memory full-screen to swipe its gallery, play the voice note,
+  favorite, share or delete. All media stays in the app's private folder and is cleaned up when a memory is removed.
+  Off by default — enable it in the welcome tour or **Settings → Navigation bar**.
+- **Voice notes on Tasks** — record a clip on a task, and a one-tap quick-capture that saves a spoken thought as a new task.
+- A **Memories** page in the welcome tour, and a Memories toggle on the tour's "Make it yours" step.
+
+### Changed
+- Refreshed the look across the app: a calmer ink-and-soft-accent palette, serif display headings, pill buttons and a
+  glassier feel, carried through Home, the finance and wishlist screens and the shared widgets.
+
 ## [1.1.0] - 2026-12-22 (build 2)
 
 ### Refreshed in this build

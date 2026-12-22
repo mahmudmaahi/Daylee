@@ -19,6 +19,8 @@ import '../prayer_reminder/screens/prayer_screen.dart';
 import '../profile/controllers/profile_controller.dart';
 import '../profile/screens/profile_screen.dart';
 import '../weather/weather_screen.dart';
+import '../memories/controllers/memories_controller.dart';
+import '../memories/screens/memories_screen.dart';
 import '../tasks/controllers/tasks_controller.dart';
 import '../tasks/screens/tasks_screen.dart';
 import '../wishlist/controllers/wishlist_controller.dart';
@@ -93,6 +95,7 @@ class _ShellScreenState extends State<ShellScreen>
     if (NavConfig.prayerEnabled) put(PrayerController.new);
     if (tabs.contains(AppTab.wishlist)) put(WishlistController.new);
     if (tabs.contains(AppTab.tasks)) put(TasksController.new);
+    if (tabs.contains(AppTab.memories)) put(MemoriesController.new);
     if (Get.isRegistered<PrayerController>() && !NavConfig.prayerEnabled) {
       Get.delete<PrayerController>(force: true);
     }
@@ -104,6 +107,7 @@ class _ShellScreenState extends State<ShellScreen>
     AppTab.prayer => const PrayerScreen(),
     AppTab.tasks => const TasksScreen(),
     AppTab.wishlist => const WishlistScreen(),
+    AppTab.memories => const MemoriesScreen(),
     AppTab.weather => const WeatherScreen(),
     AppTab.settings => const ProfileScreen(),
   };

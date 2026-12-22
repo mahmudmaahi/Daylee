@@ -7,7 +7,7 @@ import '../constants/app_colors.dart';
 /// themes: large radii, borderless surfaces, soft shadows, pill buttons.
 ThemeData applyModernComponents(ThemeData base, bool isDark) {
   final scheme = base.colorScheme;
-  final fieldFill = isDark ? const Color(0xFF1C2132) : const Color(0xFFEFF0F8);
+  final fieldFill = isDark ? const Color(0xFF232A20) : const Color(0xFFF1ECDF);
   final cardColor = isDark ? AppColors.darkCard : Colors.white;
 
   OutlineInputBorder border(Color color, [double w = 0]) => OutlineInputBorder(
@@ -21,8 +21,8 @@ ThemeData applyModernComponents(ThemeData base, bool isDark) {
         : AppColors.lightBackground,
     cardTheme: CardThemeData(
       color: cardColor,
-      elevation: isDark ? 0 : 2,
-      shadowColor: const Color(0xFF3B2F8F).withValues(alpha: 0.10),
+      elevation: isDark ? 0 : 3,
+      shadowColor: const Color(0xFF2A1E08).withValues(alpha: 0.12),
       surfaceTintColor: Colors.transparent,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
@@ -92,6 +92,7 @@ ThemeData applyModernComponents(ThemeData base, bool isDark) {
         color: scheme.onSurface,
       ),
       showCheckmark: false,
+      deleteIconColor: scheme.error,
       padding: const EdgeInsets.symmetric(horizontal: 6),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(

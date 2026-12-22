@@ -114,7 +114,9 @@ class _DayleeAppState extends State<DayleeApp> with WidgetsBindingObserver {
           // ── Theme ─────────────────────────────────────────────
           theme: AppAppearance.buildTheme(isDark: false),
           darkTheme: AppAppearance.buildTheme(isDark: true),
-          themeMode: ThemeMode.system,
+          // Light-first: the new professional theme ships in light. A refreshed
+          // dark theme comes in a later pass.
+          themeMode: ThemeMode.light,
 
           // ── Routing ───────────────────────────────────────────
           // Cold start: splash first, then the lock screen or Home.

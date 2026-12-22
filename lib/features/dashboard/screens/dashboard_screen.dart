@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../../common/widgets/app_card.dart';
 import '../../../common/widgets/app_global_header.dart';
 import '../../../common/widgets/app_sheet.dart';
+import '../../../common/widgets/elastic_refresh.dart';
+import '../../../common/widgets/scenery_backdrop.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/nav/nav_config.dart';
@@ -14,7 +16,6 @@ import '../../../core/theme/app_appearance.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../data/services/category_service.dart';
 import '../../../data/services/prayer_times_service.dart';
-import '../../../data/services/weather_service.dart';
 import '../../money_management/models/money_transaction.dart';
 import '../../shell/shell_controller.dart';
 import '../../weather/weather_screen.dart' show enableWeatherFlow;
@@ -32,7 +33,7 @@ class DashboardScreen extends GetView<DashboardController> {
       appBar: const AppGlobalHeader(),
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
+        child: ElasticRefresh(
           onRefresh: () => controller.refreshAll(forceWeather: true),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -153,22 +154,57 @@ class _BalanceHero extends StatelessWidget {
         onTap: () => ShellController.open(AppTab.finance, financePage: 0),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
             gradient: context.heroGradient,
             borderRadius: BorderRadius.circular(AppRadius.xl),
             boxShadow: [
               BoxShadow(
-                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.28),
+                color: AppColors.deepGreen.withValues(alpha: 0.30),
                 blurRadius: 26,
                 offset: const Offset(0, 12),
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            child: Stack(
+              children: [
+                // Decorative sunrise glow (top-right) — gives the card depth.
+                Positioned(
+                  right: -30,
+                  top: -36,
+                  child: Container(
+                    width: 170,
+                    height: 170,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.accentPink.withValues(alpha: 0.28),
+                          AppColors.accentPink.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 26,
+                  top: 18,
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.accentPink.withValues(alpha: 0.16),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                 children: [
                   Expanded(
                     child: Text(
@@ -263,9 +299,13 @@ class _BalanceHero extends StatelessWidget {
                     ),
                 ],
               ),
-            ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
       );
     });
   }
@@ -344,7 +384,8 @@ class _StatTiles extends StatelessWidget {
           Expanded(
             child: _StatTile(
               icon: Icons.today_rounded,
-              color: AppColors.accentPink,
+              variant: 0,
+              withSun: true,
               label: 'Spent today',
               value: CurrencyHelper.formatShort(controller.spentToday.value),
             ),
@@ -353,7 +394,7 @@ class _StatTiles extends StatelessWidget {
           Expanded(
             child: _StatTile(
               icon: Icons.show_chart_rounded,
-              color: AppColors.info,
+              variant: 2,
               label: 'Daily average',
               value: CurrencyHelper.formatRounded(c.dailyAverage()),
             ),
@@ -361,8 +402,8 @@ class _StatTiles extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: _StatTile(
-              icon: Icons.speed_rounded,
-              color: AppColors.success,
+              icon: Icons.shield_moon_rounded,
+              variant: 1,
               label: 'Safe per day',
               value: CurrencyHelper.formatRounded(c.safePerDay()),
             ),
@@ -376,48 +417,68 @@ class _StatTiles extends StatelessWidget {
 class _StatTile extends StatelessWidget {
   const _StatTile({
     required this.icon,
-    required this.color,
+    required this.variant,
     required this.label,
     required this.value,
+    this.withSun = false,
   });
 
   final IconData icon;
-  final Color color;
+  final int variant;
   final String label;
   final String value;
+  final bool withSun;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    const radius = BorderRadius.all(Radius.circular(AppRadius.lg));
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: theme.cardTheme.color,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.4)),
+        color: theme.colorScheme.surface,
+        borderRadius: radius,
+        border: Border.all(color: AppColors.lightBorder),
+        boxShadow: AppColors.softElevation,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
+      child: SceneryBackdrop(
+        variant: variant,
+        tint: AppColors.sage,
+        sun: withSun ? AppColors.accentPink : null,
+        borderRadius: radius,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.ink.withValues(alpha: 0.06),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 17, color: AppColors.ink),
               ),
-            ),
+              const SizedBox(height: 14),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -439,48 +500,61 @@ class _WeatherCard extends StatelessWidget {
       final w = controller.weather.value;
 
       if (status == WeatherStatus.off) {
-        return WeatherBackdrop(
-          kind: WeatherKind.partlyCloudy,
-          isDay: true,
-          borderRadius: BorderRadius.circular(30),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Row(
-              children: [
-                const Icon(Icons.location_on_rounded, color: Colors.white, size: 36),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'See the weather here',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'Allow location for the forecast and exact prayer times.',
-                        style: TextStyle(color: Colors.white, fontSize: 12.5),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF1E88E5),
-                    minimumSize: const Size(0, 42),
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                  ),
-                  onPressed: () => enableWeatherFlow(context, controller),
-                  child: const Text('Allow'),
-                ),
-              ],
+        return Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFF3EEE0), Color(0xFFEBE3D1)],
             ),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: AppColors.lightBorder),
+          ),
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.wb_sunny_rounded,
+                  color: AppColors.primary,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'See the weather here',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.lightTextPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Turn on location for the forecast and exact prayer times.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 42),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                ),
+                onPressed: () => enableWeatherFlow(context, controller),
+                child: const Text('Allow'),
+              ),
+            ],
           ),
         );
       }
@@ -1015,7 +1089,7 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget action(IconData icon, String label, Color color, VoidCallback onTap) {
+    Widget action(IconData icon, String label, VoidCallback onTap, {Color? dot}) {
       return Expanded(
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -1025,13 +1099,34 @@ class _QuickActions extends StatelessWidget {
             child: Column(
               children: [
                 Container(
-                  width: 52,
-                  height: 52,
+                  width: 54,
+                  height: 54,
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    color: AppColors.ink.withValues(alpha: 0.055),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.ink.withValues(alpha: 0.07)),
                   ),
-                  child: Icon(icon, color: color),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(icon, color: AppColors.ink),
+                      // A tiny coloured dot carries meaning (in / out) without
+                      // flooding the card with colour.
+                      if (dot != null)
+                        Positioned(
+                          top: 13,
+                          right: 15,
+                          child: Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: dot,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -1056,31 +1151,29 @@ class _QuickActions extends StatelessWidget {
             action(
               Icons.remove_circle_outline_rounded,
               'Expense',
-              AppColors.error,
               () => Get.toNamed(
                 AppRoutes.addTransaction,
                 arguments: {'type': 'expense'},
               ),
+              dot: AppColors.error,
             ),
             action(
               Icons.add_circle_outline_rounded,
               'Income',
-              AppColors.success,
               () => Get.toNamed(
                 AppRoutes.addTransaction,
                 arguments: {'type': 'income'},
               ),
+              dot: AppColors.success,
             ),
             action(
               Icons.swap_horiz_rounded,
               'Move money',
-              AppColors.info,
               () => ShellController.open(AppTab.finance, financePage: 2),
             ),
             action(
               Icons.savings_rounded,
               'Savings',
-              AppColors.accentPink,
               () => ShellController.open(AppTab.finance, financePage: 3),
             ),
           ],

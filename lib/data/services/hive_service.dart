@@ -19,6 +19,7 @@ class HiveService {
   static const String prayerReminderBox = 'prayer_reminders';
   static const String wishlistBox = 'wishlist_items';
   static const String tasksBox = 'tasks_items';
+  static const String memoriesBox = 'memories_items';
 
   /// Initializes Hive and opens all boxes.
   static Future<void> init() async {
@@ -35,6 +36,7 @@ class HiveService {
       Hive.openBox(prayerReminderBox),
       Hive.openBox(wishlistBox),
       Hive.openBox(tasksBox),
+      Hive.openBox(memoriesBox),
     ]);
   }
 

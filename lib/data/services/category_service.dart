@@ -131,14 +131,14 @@ class CategoryService {
   }
 
   static const List<Color> _palette = [
-    Color(0xFF8B5CF6),
-    Color(0xFF38BDF8),
-    Color(0xFFF59E0B),
-    Color(0xFF22C55E),
-    Color(0xFFEC4899),
-    Color(0xFF14B8A6),
-    Color(0xFFEF4444),
-    Color(0xFF94A3B8),
+    Color(0xFFC0693E), // food — clay
+    Color(0xFF5E82A8), // transport — slate
+    Color(0xFFD99A3C), // bills — gold
+    Color(0xFF7BA37F), // shopping — sage
+    Color(0xFF9C6F8E), // entertainment — plum
+    Color(0xFFB5495B), // health — rose
+    Color(0xFF4E7CA8), // education — blue
+    Color(0xFF8A8575), // other — taupe
   ];
 
   static Color color(String category) {
