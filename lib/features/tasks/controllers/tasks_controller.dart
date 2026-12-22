@@ -6,6 +6,7 @@ import '../../../data/services/hive_service.dart';
 import '../../../data/services/storage_service.dart';
 import '../../../data/services/task_reminder_service.dart';
 import '../../../data/services/voice_note_service.dart';
+import '../../memories/models/memory_item.dart';
 import '../models/task_item.dart';
 
 enum TaskView { today, upcoming, all, done }
@@ -35,8 +36,17 @@ class TasksController extends GetxController {
   }
 
   /// Removes recording files left behind by tasks that no longer exist.
+  /// Voice notes live in one shared folder, so memory voice notes are kept
+  /// too (read straight from the memories box to avoid a controller dep).
   Future<void> _sweepVoiceOrphans() async {
     final keep = <String>{for (final t in items) ...t.voicePaths};
+    try {
+      final box = HiveService.box(HiveService.memoriesBox);
+      for (final raw in box.values) {
+        final v = MemoryItem.decode(raw)?.voicePath;
+        if (v != null && v.isNotEmpty) keep.add(v);
+      }
+    } catch (_) {}
     await VoiceNoteService.sweepOrphans(keep);
   }
 
