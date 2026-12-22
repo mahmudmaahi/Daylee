@@ -54,9 +54,14 @@ class MemoryMediaService {
   }
 
   static Future<void> deleteFiles(Iterable<MemoryMedia> media) async {
-    for (final m in media) {
+    await deleteNames(media.map((m) => m.fileName));
+  }
+
+  /// Deletes files by name (isVideo is irrelevant — the path is name-only).
+  static Future<void> deleteNames(Iterable<String> names) async {
+    for (final name in names) {
       try {
-        final f = File(pathOf(m));
+        final f = File(pathForName(name));
         if (await f.exists()) await f.delete();
       } catch (_) {}
     }

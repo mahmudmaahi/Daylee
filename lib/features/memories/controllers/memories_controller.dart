@@ -52,9 +52,12 @@ class MemoriesController extends GetxController {
 
   MemoryItem? byId(String id) => items.firstWhereOrNull((e) => e.id == id);
 
-  /// Count of memories per category, for the home category row.
-  int countFor(String category) =>
-      items.where((m) => m.category.toLowerCase() == category.toLowerCase()).length;
+  /// Count of memories per category, for the home category row. Normalizes
+  /// the same way [MemoryQueries.byCategory] does so counts and filters agree.
+  int countFor(String category) {
+    final c = category.trim().toLowerCase();
+    return items.where((m) => m.category.trim().toLowerCase() == c).length;
+  }
 
   // ── Writing ─────────────────────────────────────────────────
 

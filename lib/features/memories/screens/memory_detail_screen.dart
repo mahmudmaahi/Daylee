@@ -22,15 +22,21 @@ class MemoryDetailScreen extends StatelessWidget {
 
   MemoriesController get _c => Get.find<MemoriesController>();
 
-  Future<void> _openMaps(MemoryItem m) async {
+  Future<void> _openMaps(BuildContext context, MemoryItem m) async {
     if (!m.hasLocation) return;
-    final uri = Uri.parse(mapsUri(m.lat!, m.lon!, m.place));
+    final uri = Uri.parse(mapsUri(m.lat!, m.lon!));
     try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {}
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && context.mounted) _notify(context, 'Could not open Maps');
+    } catch (_) {
+      if (context.mounted) _notify(context, 'Could not open Maps');
+    }
   }
 
-  Future<void> _share(MemoryItem m) async {
+  void _notify(BuildContext context, String message) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _share(BuildContext context, MemoryItem m) async {
     final buf = StringBuffer(m.title);
     buf.write('\n${DateFormat('EEE, d MMM yyyy').format(m.moment)}');
     if (m.place.isNotEmpty) buf.write('\n📍 ${m.place}');
@@ -46,7 +52,9 @@ class MemoryDetailScreen extends StatelessWidget {
         files: files,
         subject: m.title,
       ));
-    } catch (_) {}
+    } catch (_) {
+      if (context.mounted) _notify(context, 'Could not share this memory');
+    }
   }
 
   Future<void> _confirmDelete(BuildContext context, MemoryItem m) async {
@@ -102,7 +110,7 @@ class MemoryDetailScreen extends StatelessWidget {
             IconButton(
               tooltip: 'Share',
               icon: const Icon(Icons.ios_share_rounded),
-              onPressed: () => _share(m),
+              onPressed: () => _share(context, m),
             ),
             IconButton(
               tooltip: 'Delete',
@@ -153,7 +161,7 @@ class MemoryDetailScreen extends StatelessWidget {
                           label: Text(
                               m.place.isNotEmpty ? m.place : 'Open in Maps',
                               overflow: TextOverflow.ellipsis),
-                          onPressed: () => _openMaps(m),
+                          onPressed: () => _openMaps(context, m),
                         ),
                     ],
                   ),

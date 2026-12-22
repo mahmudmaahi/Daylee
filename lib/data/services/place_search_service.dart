@@ -51,6 +51,6 @@ class PlaceSearchService {
 }
 
 /// Builds a maps URL for opening a coordinate in the device's map app.
-String mapsUri(double lat, double lon, [String label = '']) {
+String mapsUri(double lat, double lon) {
   return 'https://www.google.com/maps/search/?api=1&query=$lat,$lon';
 }

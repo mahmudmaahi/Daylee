@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../data/services/memory_category_service.dart';
+import '../../../data/services/memory_media_service.dart';
 import '../../../data/services/voice_note_service.dart';
 import '../controllers/memories_controller.dart';
 import '../controllers/memory_voice_cleanup.dart';
@@ -53,6 +54,11 @@ class _MemoryEditorState extends State<_MemoryEditor> {
   final Set<String> _recordedVoice = {};
   bool _saved = false;
 
+  // Media files follow the same rule: files imported while editing are only
+  // deleted once a save drops them, or on cancel (they were never persisted).
+  final Set<String> _originalMedia = {};
+  final Set<String> _importedMedia = {};
+
   bool get _editing => widget.edit != null;
 
   @override
@@ -62,6 +68,7 @@ class _MemoryEditorState extends State<_MemoryEditor> {
     _moment = e?.moment ?? DateTime.now();
     _category = e?.category ?? 'others';
     _media = [...?e?.media];
+    _originalMedia.addAll(_media.map((m) => m.fileName));
     _lat = e?.lat;
     _lon = e?.lon;
     _place = e?.place ?? '';
@@ -76,13 +83,14 @@ class _MemoryEditorState extends State<_MemoryEditor> {
 
   @override
   void dispose() {
-    // Cancelled without saving: drop only this session's recordings; never
-    // the persisted original (the box still points at it).
+    // Cancelled without saving: drop only this session's recordings/imports;
+    // never the persisted originals (the box still points at them).
     if (!_saved) {
       for (final f in MemoryVoiceCleanup.onCancel(
           original: _originalVoice, recorded: _recordedVoice)) {
         VoiceNoteService.deleteFile(f);
       }
+      MemoryMediaService.deleteNames(_importedMedia.difference(_originalMedia));
     }
     _title.dispose();
     _desc.dispose();
@@ -125,6 +133,15 @@ class _MemoryEditorState extends State<_MemoryEditor> {
   void _onVoiceChanged(String? name) {
     if (name != null && name != _originalVoice) _recordedVoice.add(name);
     setState(() => _voice = name);
+  }
+
+  // Track files imported this session so they can be cleaned up later; the
+  // picker has already copied them into the app folder.
+  void _onMediaChanged(List<MemoryMedia> media) {
+    for (final m in media) {
+      if (!_originalMedia.contains(m.fileName)) _importedMedia.add(m.fileName);
+    }
+    setState(() => _media = [...media]);
   }
 
   Future<void> _newCategory() async {
@@ -179,6 +196,10 @@ class _MemoryEditorState extends State<_MemoryEditor> {
         original: _originalVoice, current: _voice, recorded: _recordedVoice)) {
       await VoiceNoteService.deleteFile(f);
     }
+    // Any media no longer referenced (removed originals + abandoned imports).
+    final kept = _media.map((m) => m.fileName).toSet();
+    await MemoryMediaService.deleteNames(
+        {..._originalMedia, ..._importedMedia}.difference(kept));
     if (mounted) Navigator.pop(context);
   }
 
@@ -229,7 +250,7 @@ class _MemoryEditorState extends State<_MemoryEditor> {
               children: [
                 MemoryMediaPickerField(
                   media: _media,
-                  onChanged: (m) => setState(() => _media = [...m]),
+                  onChanged: _onMediaChanged,
                 ),
                 const SizedBox(height: 18),
                 TextField(
