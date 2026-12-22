@@ -631,6 +631,10 @@ class _FinancePreferencesSection extends StatelessWidget {
                         color: CategoryService.color(category),
                       ),
                       label: Text(controller.displayCategory(category)),
+                      deleteIcon: controller.isDefaultCategory(category)
+                          ? null
+                          : const Icon(Icons.close_rounded, size: 16),
+                      deleteButtonTooltipMessage: 'Remove category',
                       onDeleted: controller.isDefaultCategory(category)
                           ? null
                           : () => _confirmDeleteCategory(context, controller, category),

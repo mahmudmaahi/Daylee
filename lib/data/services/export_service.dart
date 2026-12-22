@@ -210,17 +210,17 @@ class ExportService {
 
   // ── PDF ─────────────────────────────────────────────────────
 
-  static const PdfColor _brand = PdfColor.fromInt(0xFF059669);
-  static const PdfColor _pink = PdfColor.fromInt(0xFF34D399);
-  static const PdfColor _brandSoft = PdfColor.fromInt(0xFFE6F6EE);
-  static const PdfColor _ink = PdfColor.fromInt(0xFF10231A);
-  static const PdfColor _muted = PdfColor.fromInt(0xFF5B7266);
-  static const PdfColor _line = PdfColor.fromInt(0xFFD6E8DD);
-  static const PdfColor _zebra = PdfColor.fromInt(0xFFF4FAF7);
-  static const PdfColor _green = PdfColor.fromInt(0xFF16A34A);
-  static const PdfColor _red = PdfColor.fromInt(0xFFDC2626);
-  static const PdfColor _amber = PdfColor.fromInt(0xFFF59E0B);
-  static const PdfColor _blue = PdfColor.fromInt(0xFF2563EB);
+  static const PdfColor _brand = PdfColor.fromInt(0xFF2E6B4F); // pine
+  static const PdfColor _pink = PdfColor.fromInt(0xFFD99A3C); // gold
+  static const PdfColor _brandSoft = PdfColor.fromInt(0xFFF1ECDF); // warm cream
+  static const PdfColor _ink = PdfColor.fromInt(0xFF201E18);
+  static const PdfColor _muted = PdfColor.fromInt(0xFF6B665B);
+  static const PdfColor _line = PdfColor.fromInt(0xFFE7E1D3);
+  static const PdfColor _zebra = PdfColor.fromInt(0xFFFAF7EF);
+  static const PdfColor _green = PdfColor.fromInt(0xFF2E8B57);
+  static const PdfColor _red = PdfColor.fromInt(0xFFC0533C);
+  static const PdfColor _amber = PdfColor.fromInt(0xFFD99A3C);
+  static const PdfColor _blue = PdfColor.fromInt(0xFF5E82A8);
 
   pw.MemoryImage? _logoImage;
 
@@ -264,11 +264,6 @@ class ExportService {
       totalSpent += s.spentTotal;
       totalSaved += -s.savingsTotal;
     }
-    final lastSummary = cycles.isEmpty ? null : _repo.computeCycleSummary(cycles.last);
-    final lastLeft = lastSummary == null
-        ? 0.0
-        : lastSummary.closingTotal - (o.includeSavings ? 0 : lastSummary.savingsTotal);
-
     pw.Widget card(String label, String value, PdfColor color) {
       return pw.Expanded(
         child: pw.Container(
@@ -618,10 +613,17 @@ class ExportService {
             pw.SizedBox(height: 14),
             pw.Row(
               children: [
-                if (o.includeAllowance) ...[card('Received', money(totalReceived), _green), pw.SizedBox(width: 8)],
-                if (o.includeExpenses) ...[card('Spent', money(totalSpent), _red), pw.SizedBox(width: 8)],
-                card('Left to spend', money(lastLeft), _brand),
-                if (o.includeSavings) ...[pw.SizedBox(width: 8), card('Moved to savings', money(totalSaved), _blue)],
+                if (o.includeAllowance)
+                  card('Received', money(totalReceived), _green),
+                if (o.includeExpenses) ...[
+                  if (o.includeAllowance) pw.SizedBox(width: 8),
+                  card('Spent', money(totalSpent), _red),
+                ],
+                if (o.includeSavings) ...[
+                  if (o.includeAllowance || o.includeExpenses)
+                    pw.SizedBox(width: 8),
+                  card('Moved to savings', money(totalSaved), _blue),
+                ],
               ],
             ),
           ];
