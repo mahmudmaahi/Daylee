@@ -56,7 +56,6 @@ dependencies:
   custom_refresh_indicator: ^4.1.0
   record: ^6.2.1
   audioplayers: ^6.7.1
-  flutter_shaders: ^0.1.3      # feed the live page snapshot into the refresh shader
 
 dev_dependencies:
   flutter_test:
@@ -73,9 +72,6 @@ flutter:
   assets:
     - assets/images/
     - assets/images/prayers/
-
-  shaders:
-    - shaders/cloth_refresh.frag
 
   # Fonts handled via google_fonts package (no local font files needed)
 
