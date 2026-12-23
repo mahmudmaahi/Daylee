@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Fallback only; the adaptive icon uses @drawable/ic_launcher_background
-         (the gradient tile). Kept deep green so any parallax edge matches. -->
+    <!-- The adaptive icon's background layer. Deep green to match the logo
+         tile's edge, so there's no light border around the foreground. -->
     <color name="ic_launcher_background">#0E3E2C</color>
 </resources>

@@ -16,6 +16,7 @@ import '../../../core/theme/app_appearance.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../data/services/category_service.dart';
 import '../../../data/services/prayer_times_service.dart';
+import '../../../common/widgets/finance_hero_backdrop.dart';
 import '../../money_management/models/money_transaction.dart';
 import '../../prayer_reminder/widgets/mosque_scene.dart';
 import '../../shell/shell_controller.dart';
@@ -170,43 +171,10 @@ class _BalanceHero extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.xl),
             child: Stack(
               children: [
-                // Warm sunrise glow (top-right), on-brand with the sun-clock.
-                Positioned(
-                  right: -38,
-                  top: -46,
-                  child: Container(
-                    width: 196,
-                    height: 196,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          Color(0x6BF3C978),
-                          Color(0x00F3C978),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                // A small golden sun peeking from the corner.
-                Positioned(
-                  right: 22,
-                  top: 14,
-                  child: Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: const RadialGradient(
-                        colors: [Color(0xFFF7D98A), Color(0xFFE6A733)],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFE6A733).withValues(alpha: 0.5),
-                          blurRadius: 22,
-                        ),
-                      ],
-                    ),
+                // Sunrise motif — gold sun over layered hills, on-brand.
+                Positioned.fill(
+                  child: FinanceHeroBackdrop(
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                   ),
                 ),
                 Padding(

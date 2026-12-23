@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../common/widgets/app_card.dart';
 import '../../../common/widgets/app_global_header.dart';
+import '../../../common/widgets/finance_hero_backdrop.dart';
 import '../../../common/widgets/app_sheet.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
@@ -323,7 +324,6 @@ class _HeroCard extends StatelessWidget {
     final isNow = controller.isCurrentCycle && c.containsNow();
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         gradient: context.heroGradient,
         borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -335,11 +335,24 @@ class _HeroCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            controller.isCurrentCycle ? 'Left to spend' : 'Left at end of cycle',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: FinanceHeroBackdrop(
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    controller.isCurrentCycle
+                        ? 'Left to spend'
+                        : 'Left at end of cycle',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: Colors.white.withValues(alpha: 0.85),
             ),
@@ -397,7 +410,11 @@ class _HeroCard extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.9),
             ),
           ),
-        ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

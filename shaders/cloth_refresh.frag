@@ -1,10 +1,11 @@
 #version 460 core
 #include <flutter/runtime_effect.glsl>
 
-// Cloth / fabric pull-to-refresh warp.
-// The page snapshot (uTex) is pushed outward from a grab point near the top,
-// as if a finger pulls the screen down like a sheet of fabric, with creases
-// radiating from the grab point.
+// Cloth "pinch & gather" pull-to-refresh.
+// The page snapshot (uTex) is gathered TOWARD a grab point near the top, as if
+// a finger pinches the screen like a handkerchief and lifts it into a peak,
+// with fabric folds radiating down from the pinch. Content is pulled inward
+// (a pinch), the opposite of a fish-eye bulge, so it reads as gathered cloth.
 
 uniform vec2 uSize;      // widget size in pixels            (floats 0,1)
 uniform float uPull;     // 0..~1.6 pull progress            (float 2)
@@ -21,15 +22,17 @@ void main() {
 
   float pull = clamp(uPull, 0.0, 1.6);
   float over = max(pull - 1.0, 0.0);
+  float base = clamp(pull, 0.0, 1.0);
 
-  // Grab point just under the status bar.
-  vec2 grab = vec2(clamp(uCenterX, 0.0, 1.0), 0.13);
+  // The finger grabs just under the status bar and draws down a little as you
+  // pull, so the pinch travels with the gesture.
+  vec2 grab = vec2(clamp(uCenterX, 0.0, 1.0), 0.11 + 0.06 * base);
 
-  // The fold grows as you pull.
-  float radius = mix(0.0, 0.58, clamp(pull, 0.0, 1.0)) + over * 0.14;
-  float amount = mix(0.0, 0.34, clamp(pull, 0.0, 1.0)) + over * 0.12;
+  // The gathered region and its strength grow with the pull.
+  float radius = mix(0.0, 0.46, base) + over * 0.10;
+  float amount = mix(0.0, 0.58, base) + over * 0.08;   // pinch depth
 
-  // Work in an aspect-corrected space so the bulge stays round.
+  // Aspect-corrected space so the gather stays round.
   vec2 asp = vec2(uSize.x / uSize.y, 1.0);
   vec2 g = grab * asp;
   vec2 d = uv * asp - g;
@@ -40,33 +43,38 @@ void main() {
   float shade = 0.0;   // <0 crease shadow, >0 highlight
 
   if (radius > 0.0001 && dist < radius) {
-    float p = dist / radius;                      // 0 at grab .. 1 at edge
-    float falloff = 1.0 - smoothstep(0.0, 1.0, p);
+    float p = dist / radius;                       // 0 at grab .. 1 at edge
+    float fall = 1.0 - smoothstep(0.0, 1.0, p);    // 1 at apex .. 0 at edge
     vec2 dir = d / max(dist, 0.0001);
 
-    // Smooth fish-eye bulge: remap the radius so the centre magnifies and the
-    // edge stays put — fabric pushed toward you, no collapse at the centre.
-    float k = amount * 1.7;
-    float newDist = pow(p, 1.0 + k) * radius;
+    // Pinch: sample from further out near the apex so content is drawn toward
+    // the grab point and compressed into a gathered cone.
+    float k = amount;                              // 0..~0.72
+    float newDist = pow(p, 1.0 - k) * radius;
     warped = (g + dir * newDist) / asp;
 
-    // Gentle radiating creases (shading only, a few soft folds).
-    float wrinkles = sin(angle * 6.0 + 1.5) * falloff * falloff;
-    shade += wrinkles * 0.10;
-    // Soft peak highlight, darker rim around it.
-    shade += (falloff - 0.4) * 0.16;
+    // Lift the apex: content just below the grab rises toward the peak.
+    warped.y += fall * amount * 0.06;
+
+    // Fabric folds radiating from the pinch (shading only). More folds, and
+    // they bite harder, as the cloth gathers tighter.
+    float folds = sin(angle * 9.0 + 1.5);
+    shade += folds * fall * fall * (0.08 + 0.10 * base);
+
+    // Bright lifted peak with a soft shadow ring just around it.
+    shade += (smoothstep(0.55, 0.0, p) - 0.30) * (0.14 + 0.08 * base);
   }
 
   // The whole sheet is tugged down a touch as you pull.
-  warped.y -= pull * 0.03;
+  warped.y -= pull * 0.02;
 
   vec4 col = texture(uTex, clamp(warped, 0.0, 1.0));
   col.rgb *= (1.0 + shade);
 
-  // While refreshing, a gentle shimmer sweeps across the fold.
+  // While refreshing, a gentle shimmer sweeps down the gathered folds.
   if (uLoading > 0.5) {
-    float sweep = sin((uv.x - uTime * 0.7) * 11.0) * 0.05;
-    float m = 1.0 - smoothstep(0.0, 0.55, dist);
+    float sweep = sin((uv.y * 10.0) - uTime * 3.0) * 0.05;
+    float m = 1.0 - smoothstep(0.0, 0.5, dist);
     col.rgb *= (1.0 + sweep * m);
   }
 

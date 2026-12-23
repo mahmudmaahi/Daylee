@@ -269,14 +269,13 @@ def main():
                   ("xxhdpi", 144), ("xxxhdpi", 192)):
         save(master, RES / f"mipmap-{d}" / "ic_launcher.png", px)
 
-    # Adaptive icon: the gradient tile is the BACKGROUND (full bleed, so the
-    # launcher's own mask rounds it — no light border), and the clock alone is
-    # the FOREGROUND, kept inside the safe zone. Matches the splash logo.
-    adaptive_bg = render_tile_bg()
-    adaptive_fg = _centered(render_master(tile=False), 1024, 0.92)
+    # Adaptive icon foreground: the COMPLETE logo tile (clock kept at its true
+    # proportion to the tile), inset so the launcher's own zoom lands it just
+    # like the in-app logo — the clock never looks oversized. The background is
+    # a flat deep green that matches the tile edge, so there is no light border.
+    adaptive_fg = _centered(render_master(), 1024, 0.80)
     for d, px in (("mdpi", 108), ("hdpi", 162), ("xhdpi", 216),
                   ("xxhdpi", 324), ("xxxhdpi", 432)):
-        save(adaptive_bg, RES / f"drawable-{d}" / "ic_launcher_background.png", px)
         save(adaptive_fg, RES / f"drawable-{d}" / "ic_launcher_foreground.png", px)
 
     # Android 12 splash icon: the tile centred on transparent.

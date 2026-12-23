@@ -6,7 +6,7 @@ issue_tracker: https://github.com/mahmudmaahi/Daylee/issues
 
 # Single source of truth for the app version: <name>+<build number>.
 # Use `dart run tool/bump_version.dart patch|minor|major` to change it.
-version: 1.2.0+3
+version: 1.2.1+4
 
 environment:
   sdk: ^3.9.2

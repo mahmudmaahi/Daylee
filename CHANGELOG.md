@@ -4,6 +4,21 @@ All notable changes to DayLee are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/). The number after `+` is the build number (Android `versionCode`).
 
+## [1.2.1] - 2026-12-23 (build 4)
+
+### Changed
+- **Pull-to-refresh** now pinches and gathers the page toward a grab point at the top and drapes it down in folds —
+  a tactile cloth-grab that builds as you drag and springs back on release.
+- **Finance hero cards** (Home and the Finance tab) redesigned with a sunrise-over-hills motif tied to the sun-clock
+  mark, in place of the plain gradient and lone sun.
+- **Prayer cards** themed to the time of day: Home's card and the Prayers hero now show a distinct scene per prayer
+  (dawn, day, afternoon, sunset, night) with its own sky, and the countdown sits in a contrast pill so it stays legible.
+- **Splash** sun-clock gained a full sunburst, and its clock hands now move gently rather than spinning.
+
+### Fixed
+- **Launcher icon** is now the full logo tile with the clock at its true proportion — no light-green border, and the
+  clock no longer looks oversized after the launcher's zoom.
+
 ## [1.2.0] - 2026-12-22 (build 3)
 
 ### Added

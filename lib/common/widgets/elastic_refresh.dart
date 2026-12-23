@@ -9,10 +9,11 @@ import '../../core/constants/app_colors.dart';
 /// A tactile, cloth-style pull-to-refresh.
 ///
 /// As you pull, the live page is snapshotted and run through a fragment shader
-/// ([`shaders/cloth_refresh.frag`]) that bulges it outward from a grab point
-/// near the top — the screen stretches and creases like a sheet of fabric being
-/// pulled down. Past the threshold it arms; on release it springs back and a
-/// soft shimmer sweeps the fold while refreshing.
+/// ([`shaders/cloth_refresh.frag`]) that gathers it toward a grab point near the
+/// top — the screen pinches and lifts into a peak with fabric folds radiating
+/// down, as if a finger grabbed it like a handkerchief. Past the threshold it
+/// arms; on release it springs back and a soft shimmer sweeps the folds while
+/// refreshing.
 ///
 /// Reused across every scrolling screen for one consistent feel. If the shader
 /// has not loaded yet it falls back to the plain content (never blocks the UI).

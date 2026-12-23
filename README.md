@@ -9,7 +9,7 @@
 [![Flutter](https://img.shields.io/badge/Flutter-3.35-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Platform](https://img.shields.io/badge/platform-Android-3DDC84)](#getting-started)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.2.0-059669)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.1-059669)](CHANGELOG.md)
 
 </div>
 
@@ -155,15 +155,15 @@ repository secrets exist (Settings → Secrets and variables → Actions); for t
 | `ANDROID_KEY_ALIAS` | the key alias (`androiddebugkey` for the debug keystore, or `daylee`) |
 
 Publish each release so the in-app updater can find it, in either of two ways (it checks both, the higher build wins):
-1. **`updates/` folder** in the public repository: add `updates/daylee-1.2.0+3.apk` (name = version + build). Keep only the
+1. **`updates/` folder** in the public repository: add `updates/daylee-1.2.1+4.apk` (name = version + build). Keep only the
    latest file there, because every APK committed stays in git history.
-2. **GitHub Release** with the `.apk` attached (named like `daylee-1.2.0+3.apk`).
+2. **GitHub Release** with the `.apk` attached (named like `daylee-1.2.1+4.apk`).
 
 The check happens when you tap *Check* (not push or real time), and Android always shows its own "Update" confirmation.
 
 ## Versioning
 
-The version lives in one place — `version:` in [`pubspec.yaml`](pubspec.yaml) (`1.2.0+3` = name `1.2.0`, build `3`). The build number must go up with every release or Android will refuse the update.
+The version lives in one place — `version:` in [`pubspec.yaml`](pubspec.yaml) (`1.2.1+4` = name `1.2.1`, build `4`). The build number must go up with every release or Android will refuse the update.
 
 ```bash
 dart run tool/bump_version.dart patch   # 1.0.0+1 -> 1.0.1+2  (also adds a CHANGELOG stub)
