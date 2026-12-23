@@ -28,7 +28,9 @@ class UpdateInfo {
   final String notes;
   final String pageUrl;
 
-  String get label => build > 0 ? 'v$version ($build)' : 'v$version';
+  /// User-facing name of the release, e.g. `v1.2.2` — the build number is an
+  /// internal detail and is deliberately kept out of what people see.
+  String get label => 'v$version';
 
   String get sizeLabel => sizeBytes <= 0
       ? ''

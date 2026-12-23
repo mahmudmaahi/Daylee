@@ -220,8 +220,10 @@ class _UpdatingDialog extends StatelessWidget {
                   Text(
                     done
                         ? 'Tap "Update" on the Android screen that opens next. Your data stays.'
-                        : 'Downloading ${info.label} - ${v <= 0 ? 'starting' : '${(v * 100).round()}%'}'
-                              '${info.sizeLabel.isEmpty ? '' : '  of ${info.sizeLabel}'}',
+                        : v <= 0
+                              ? 'Starting download…'
+                              : 'Downloading ${info.label} · ${(v * 100).round()}%'
+                                    '${info.sizeLabel.isEmpty ? '' : ' of ${info.sizeLabel}'}',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium,
                   ),
