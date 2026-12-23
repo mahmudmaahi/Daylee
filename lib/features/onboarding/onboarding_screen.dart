@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../common/widgets/app_logo.dart';
+import '../../common/widgets/daylee_sun_clock.dart';
 import '../../core/bootstrap.dart';
 import '../../core/nav/nav_config.dart';
 import '../../core/router/app_router.dart';
@@ -427,6 +428,9 @@ class _OnboardPageState extends State<_OnboardPage>
 
 // ── Illustrations ─────────────────────────────────────────────
 
+/// Welcome page: the DayLee mark itself, playing its own sunrise intro (the
+/// sun rises over the hills, the hands sweep and settle) inside a soft,
+/// breathing halo. No orbiting icons — the brand mark is the hero.
 class _WelcomeArt extends StatelessWidget {
   const _WelcomeArt({required this.t});
 
@@ -435,69 +439,72 @@ class _WelcomeArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
+    const gold = Color(0xFFE6A733);
     return AnimatedBuilder(
       animation: t,
       builder: (context, _) {
-        final v = t.value * 2 * math.pi;
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            for (var i = 0; i < 3; i++)
-              Container(
-                width: 120 + i * 56 + math.sin(v + i) * 8,
-                height: 120 + i * 56 + math.sin(v + i) * 8,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: primary.withValues(alpha: 0.28 - i * 0.07),
-                    width: 2,
-                  ),
-                ),
-              ),
-            Transform.translate(
-              offset: Offset(0, math.sin(v) * 6),
-              child: Container(
-                width: 112,
-                height: 112,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF059669), Color(0xFF22C57E)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(34),
-                  boxShadow: [
-                    BoxShadow(
-                      color: primary.withValues(alpha: 0.4),
-                      blurRadius: 30,
-                      offset: const Offset(0, 14),
+        final raw = t.value;
+        // Play the mark's sunrise intro over the first ~62% of the loop, then
+        // hold the finished mark; the halo keeps gently breathing throughout.
+        final progress = Curves.easeOutCubic.transform(
+          (raw / 0.62).clamp(0.0, 1.0),
+        );
+        final breathe = math.sin(raw * 2 * math.pi) * 0.5 + 0.5;
+        const markSize = 156.0;
+        return Center(
+          child: SizedBox(
+            width: 240,
+            height: 240,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Soft breathing halo.
+                Container(
+                  width: 196 + breathe * 18,
+                  height: 196 + breathe * 18,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        gold.withValues(alpha: 0.16 + breathe * 0.06),
+                        primary.withValues(alpha: 0.06),
+                        primary.withValues(alpha: 0.0),
+                      ],
+                      stops: const [0.0, 0.6, 1.0],
                     ),
-                  ],
+                  ),
                 ),
-                child: const AppIconImage(size: 76),
-              ),
+                // A faint orbit ring, drawn once (not spinning icons).
+                Container(
+                  width: 206,
+                  height: 206,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: primary.withValues(alpha: 0.12),
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+                // The mark, playing its sunrise intro.
+                Container(
+                  width: markSize,
+                  height: markSize,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(markSize * 0.24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0B3627).withValues(alpha: 0.38),
+                        blurRadius: 36,
+                        offset: const Offset(0, 18),
+                      ),
+                    ],
+                  ),
+                  child: DayleeSunClock(size: markSize, progress: progress),
+                ),
+              ],
             ),
-            for (var i = 0; i < 6; i++)
-              Transform.translate(
-                offset: Offset(
-                  math.cos(v + i * 1.05) * (110 + (i % 2) * 24),
-                  math.sin(v * 0.8 + i * 1.05) * (92 + (i % 3) * 14),
-                ),
-                child: Icon(
-                  [
-                    Icons.wb_sunny_rounded,
-                    Icons.mosque_rounded,
-                    Icons.account_balance_wallet_rounded,
-                    Icons.favorite_rounded,
-                    Icons.cloud_rounded,
-                    Icons.savings_rounded,
-                  ][i],
-                  size: 22,
-                  color: primary.withValues(alpha: 0.55),
-                ),
-              ),
-          ],
+          ),
         );
       },
     );

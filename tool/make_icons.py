@@ -93,7 +93,9 @@ def render_master(time=LOGO_TIME, tile=True, rounded=True):
         )
         img.paste(tile_img, (0, 0), mask)
 
-    cc = (s * 0.5, s * 0.47)
+    # Clock face dead-centre in the tile, so the mark reads centred in the
+    # launcher's adaptive safe zone (previously y=0.47 sat slightly high).
+    cc = (s * 0.5, s * 0.5)
     cr = s * 0.33
     draw = ImageDraw.Draw(img)
 

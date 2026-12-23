@@ -120,12 +120,34 @@ Future<void> _downloadAndInstall(BuildContext context, UpdateInfo info) async {
   await Future<void>.delayed(const Duration(milliseconds: 900));
   if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
   final opened = await UpdateService.install(apk);
-  if (!opened) {
-    Get.snackbar(
-      'Could not start the installer',
-      'Allow DayLee to install apps when Android asks, then try again.',
-    );
+  if (!opened && context.mounted) {
+    await _showInstallHelp(context);
   }
+}
+
+/// Shown when Android won't open the installer — almost always because DayLee
+/// isn't yet allowed to install apps. Walks the user through enabling it.
+Future<void> _showInstallHelp(BuildContext context) async {
+  await showDialog<void>(
+    context: context,
+    builder: (d) => AlertDialog(
+      icon: const Icon(Icons.shield_outlined, size: 34),
+      title: const Text('One quick permission'),
+      content: const Text(
+        'Android needs your OK to install an update from DayLee.\n\n'
+        'When the system asks, choose "Settings" and turn on '
+        '"Allow from this source", then tap back — the update continues.\n\n'
+        'If nothing opened, go to Settings → Apps → DayLee → '
+        '"Install unknown apps" and allow it, then tap Update again.',
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(d).pop(),
+          child: const Text('Got it'),
+        ),
+      ],
+    ),
+  );
 }
 
 /// The updating screen: the DayLee mark rises as the download fills, with a

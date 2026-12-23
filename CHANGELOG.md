@@ -4,6 +4,23 @@ All notable changes to DayLee are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/). The number after `+` is the build number (Android `versionCode`).
 
+## [1.2.2] - 2026-12-23 (build 5)
+
+### Added
+- **Finance guide** — the first visit to the Finance tab now plays a guided coach-mark tour that spotlights the real
+  hero, the Wallets / Transfers / Savings tabs and the add button, each with a short bubble. A small **(i)** on every
+  finance section reopens its explanation on demand, and the whole tour is replayable from **Settings → Replay the
+  finance guide**.
+
+### Changed
+- **Welcome tour** opening screen redrawn: the sun-clock mark now plays its sunrise animation inside a soft breathing
+  halo, replacing the bordered logo with orbiting feature icons.
+- **Finance hero cards** (Home and the Finance tab) now carry an animated cashflow graph — a flowing gold trend line
+  with a travelling marker over a faint grid — for a livelier, more financial look.
+
+### Fixed
+- **Launcher icon** clock face is now dead-centre in the tile (it previously sat slightly high).
+
 ## [1.2.1] - 2026-12-23 (build 4)
 
 ### Changed

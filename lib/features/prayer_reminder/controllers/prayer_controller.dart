@@ -90,6 +90,9 @@ class PrayerController extends GetxController {
 
   PrayerStatus get status => PrayerTimesService.status(now: now);
 
+  /// Full-day segment the banner shows: farz, Ishraq or a forbidden window.
+  PrayerSegmentStatus get segment => PrayerTimesService.segmentNow(now: now);
+
   PrayerTimeEntry? get nextPrayer => PrayerTimesService.next(now: now);
   PrayerTimeEntry? get currentPrayer => PrayerTimesService.current(now: now);
 

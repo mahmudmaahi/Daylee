@@ -81,6 +81,71 @@ class PrayerStatus {
   }
 }
 
+/// What kind of period the banner is showing.
+enum PrayerSegmentKind { prayer, nafl, forbidden }
+
+/// A single, non-overlapping stretch of the prayer day used by the hero
+/// banner: the five farz prayers plus Ishraq (the nafl window after sunrise)
+/// and the three short forbidden windows. Together these tile the whole day,
+/// so there is always exactly one "current" segment.
+class PrayerSegment {
+  const PrayerSegment({
+    required this.label,
+    this.sublabel,
+    required this.imageKey,
+    required this.kind,
+    required this.start,
+    required this.end,
+    this.rakat = 0,
+    this.prayerKey,
+  });
+
+  final String label;
+
+  /// Secondary line, e.g. the specific forbidden window ("Midday (Zawal)").
+  final String? sublabel;
+
+  /// Scene artwork key: fajr, dhuhr, asr, maghrib, isha or ishraq.
+  final String imageKey;
+  final PrayerSegmentKind kind;
+  final DateTime start;
+  final DateTime end;
+  final int rakat;
+
+  /// The farz key when [kind] is a prayer, for reminders and the times list.
+  final PrayerKey? prayerKey;
+
+  bool get isForbidden => kind == PrayerSegmentKind.forbidden;
+  bool get isPrayer => kind == PrayerSegmentKind.prayer;
+
+  Duration remaining(DateTime now) {
+    final d = end.difference(now);
+    return d.isNegative ? Duration.zero : d;
+  }
+
+  double progressAt(DateTime now) {
+    final total = end.difference(start).inSeconds;
+    if (total <= 0) return 0;
+    return (now.difference(start).inSeconds / total).clamp(0.0, 1.0).toDouble();
+  }
+}
+
+/// Where "now" falls on the full-day segment timeline.
+class PrayerSegmentStatus {
+  const PrayerSegmentStatus({
+    required this.current,
+    required this.next,
+    required this.now,
+  });
+
+  final PrayerSegment current;
+  final PrayerSegment next;
+  final DateTime now;
+
+  Duration get remaining => current.remaining(now);
+  double get progress => current.progressAt(now);
+}
+
 class PrayerMethodOption {
   const PrayerMethodOption(this.id, this.label, this.method);
 
@@ -278,5 +343,131 @@ class PrayerTimesService {
       windowLabel: following.name,
       now: moment,
     );
+  }
+
+  /// The ordered, non-overlapping segments that tile [day]: the farz prayers
+  /// plus Ishraq and the forbidden windows. Isha runs to the next day's Fajr.
+  static List<PrayerSegment> _daySegments(DateTime day) {
+    final t = {for (final e in forDate(day)) e.key: e.time};
+    final fajr = t[PrayerKey.fajr]!;
+    final sunrise = t[PrayerKey.sunrise]!;
+    final dhuhr = t[PrayerKey.dhuhr]!;
+    final asr = t[PrayerKey.asr]!;
+    final maghrib = t[PrayerKey.maghrib]!;
+    final sunset = t[PrayerKey.sunset]!;
+    final isha = t[PrayerKey.isha]!;
+    final tomorrow = DateTime(day.year, day.month, day.day + 1);
+    final nextFajr =
+        forDate(tomorrow).firstWhere((e) => e.key == PrayerKey.fajr).time;
+    final friday = day.weekday == DateTime.friday;
+
+    // Forbidden windows: ~15 min after sunrise, the few minutes before Dhuhr
+    // (Zawal), and sunrise-of-Asr down to Maghrib (before sunset).
+    final afterSunriseEnd = sunrise.add(const Duration(minutes: 15));
+    final zawalStart = dhuhr.subtract(const Duration(minutes: 6));
+
+    return [
+      PrayerSegment(
+        label: 'Fajr',
+        imageKey: 'fajr',
+        kind: PrayerSegmentKind.prayer,
+        start: fajr,
+        end: sunrise,
+        rakat: 2,
+        prayerKey: PrayerKey.fajr,
+      ),
+      PrayerSegment(
+        label: 'Forbidden time',
+        sublabel: 'After sunrise',
+        imageKey: 'fajr',
+        kind: PrayerSegmentKind.forbidden,
+        start: sunrise,
+        end: afterSunriseEnd,
+      ),
+      PrayerSegment(
+        label: 'Ishraq',
+        sublabel: 'Nafl • after sunrise',
+        imageKey: 'ishraq',
+        kind: PrayerSegmentKind.nafl,
+        start: afterSunriseEnd,
+        end: zawalStart,
+      ),
+      PrayerSegment(
+        label: 'Forbidden time',
+        sublabel: 'Midday (Zawal)',
+        imageKey: 'dhuhr',
+        kind: PrayerSegmentKind.forbidden,
+        start: zawalStart,
+        end: dhuhr,
+      ),
+      PrayerSegment(
+        label: friday ? "Jumu'ah" : 'Dhuhr',
+        imageKey: 'dhuhr',
+        kind: PrayerSegmentKind.prayer,
+        start: dhuhr,
+        end: asr,
+        rakat: 4,
+        prayerKey: PrayerKey.dhuhr,
+      ),
+      PrayerSegment(
+        label: 'Asr',
+        imageKey: 'asr',
+        kind: PrayerSegmentKind.prayer,
+        start: asr,
+        end: sunset,
+        rakat: 4,
+        prayerKey: PrayerKey.asr,
+      ),
+      PrayerSegment(
+        label: 'Forbidden time',
+        sublabel: 'Before sunset',
+        imageKey: 'maghrib',
+        kind: PrayerSegmentKind.forbidden,
+        start: sunset,
+        end: maghrib,
+      ),
+      PrayerSegment(
+        label: 'Maghrib',
+        imageKey: 'maghrib',
+        kind: PrayerSegmentKind.prayer,
+        start: maghrib,
+        end: isha,
+        rakat: 3,
+        prayerKey: PrayerKey.maghrib,
+      ),
+      PrayerSegment(
+        label: 'Isha',
+        imageKey: 'isha',
+        kind: PrayerSegmentKind.prayer,
+        start: isha,
+        end: nextFajr,
+        rakat: 4,
+        prayerKey: PrayerKey.isha,
+      ),
+    ];
+  }
+
+  /// Which segment "now" falls in, and the one that follows it. Builds
+  /// yesterday → tomorrow so the window around midnight (Isha) resolves.
+  static PrayerSegmentStatus segmentNow({DateTime? now}) {
+    final moment = now ?? DateTime.now();
+    final all = <PrayerSegment>[];
+    for (var i = -1; i <= 1; i++) {
+      final day = DateTime(moment.year, moment.month, moment.day + i);
+      all.addAll(_daySegments(day));
+    }
+    all.sort((a, b) => a.start.compareTo(b.start));
+
+    var idx = -1;
+    for (var j = 0; j < all.length; j++) {
+      if (!all[j].start.isAfter(moment) && all[j].end.isAfter(moment)) {
+        idx = j;
+        break;
+      }
+    }
+    if (idx < 0) idx = 0;
+    final current = all[idx];
+    final next = idx + 1 < all.length ? all[idx + 1] : all[idx];
+    return PrayerSegmentStatus(current: current, next: next, now: moment);
   }
 }

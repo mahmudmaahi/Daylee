@@ -726,22 +726,21 @@ class _PrayerCard extends StatelessWidget {
       controller.nowMs.value; // rebuild every second
       final status = controller.prayerStatus.value;
       if (status == null) return const SizedBox.shrink();
-      final current = status.current;
-      final next = status.next;
+      final seg = PrayerTimesService.segmentNow(
+        now: DateTime.fromMillisecondsSinceEpoch(controller.nowMs.value),
+      );
+      final cur = seg.current;
+      final nxt = seg.next;
       final prayers = controller.todayPrayers;
       final all = controller.todayAll;
       final sunrise = all.firstWhereOrNull((e) => e.key == PrayerKey.sunrise);
       final sunset = all.firstWhereOrNull((e) => e.key == PrayerKey.sunset);
 
-      final title = current != null ? current.name : 'Next: ${next?.name ?? ''}';
-      final subtitle = current != null
-          ? 'Time left until ${status.windowLabel}'
-          : 'Starts in';
-      final countdown = current != null
-          ? _hms(status.remaining)
-          : _hms(next == null ? Duration.zero : next.time.difference(status.now));
+      final title = cur.label;
+      final subtitle = cur.sublabel ?? 'Until ${nxt.label}';
+      final countdown = _hms(seg.remaining);
 
-      final heroKey = current?.key ?? next?.key ?? PrayerKey.fajr;
+      final heroKey = cur.imageKey;
 
       return Container(
         decoration: BoxDecoration(
@@ -760,7 +759,8 @@ class _PrayerCard extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: PrayerSkyBackdrop(
-                  prayer: heroKey,
+                  imageKey: heroKey,
+                  forbidden: cur.isForbidden,
                   borderRadius: BorderRadius.circular(30),
                 ),
               ),
@@ -795,7 +795,7 @@ class _PrayerCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          current != null ? 'Current prayer' : 'Prayer times',
+                          cur.isPrayer ? 'Current prayer' : 'Right now',
                           style: theme.textTheme.labelLarge?.copyWith(
                             color: Colors.white70,
                           ),
@@ -843,7 +843,7 @@ class _PrayerCard extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(AppRadius.full),
                     child: LinearProgressIndicator(
-                      value: status.progress,
+                      value: seg.progress,
                       minHeight: 8,
                       backgroundColor: Colors.white.withValues(alpha: 0.18),
                       valueColor: const AlwaysStoppedAnimation(AppColors.prayerAccent),
@@ -854,11 +854,11 @@ class _PrayerCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        current != null ? timeFmt.format(current.time) : 'Now',
+                        timeFmt.format(cur.start),
                         style: const TextStyle(color: Colors.white54, fontSize: 11),
                       ),
                       Text(
-                        '${status.windowLabel} ${timeFmt.format(status.windowEnd)}',
+                        '${nxt.label} ${timeFmt.format(cur.end)}',
                         style: const TextStyle(color: Colors.white54, fontSize: 11),
                       ),
                     ],
@@ -871,10 +871,8 @@ class _PrayerCard extends StatelessWidget {
                           child: _PrayerDot(
                             name: p.name,
                             time: timeFmt.format(p.time).replaceAll(' ', ''),
-                            isCurrent: current != null &&
-                                current.key == p.key &&
-                                current.time.day == p.time.day,
-                            passed: !p.time.isAfter(status.now),
+                            isCurrent: cur.prayerKey == p.key,
+                            passed: !p.time.isAfter(seg.now),
                           ),
                         ),
                     ],

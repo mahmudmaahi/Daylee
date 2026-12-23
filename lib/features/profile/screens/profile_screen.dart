@@ -14,6 +14,8 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/nav/nav_config.dart';
 import '../../../data/services/update_service.dart';
+import '../../money_management/controllers/money_controller.dart';
+import '../../shell/shell_controller.dart';
 import '../../onboarding/onboarding_screen.dart';
 import 'export_sheet.dart';
 import 'nav_settings_sheet.dart';
@@ -1037,6 +1039,19 @@ class _AboutSection extends StatelessWidget {
                   builder: (_) => const OnboardingScreen(replay: true),
                 ),
               ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.account_balance_wallet_rounded),
+              title: const Text('Replay the finance guide'),
+              subtitle: const Text('Wallets, set aside, release and transfers'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                ShellController.open(AppTab.finance, financePage: 0);
+                if (Get.isRegistered<MoneyController>()) {
+                  Get.find<MoneyController>().requestGuide();
+                }
+              },
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,

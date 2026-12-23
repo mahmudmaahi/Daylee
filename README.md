@@ -9,7 +9,7 @@
 [![Flutter](https://img.shields.io/badge/Flutter-3.35-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Platform](https://img.shields.io/badge/platform-Android-3DDC84)](#getting-started)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.2.1-059669)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.2-059669)](CHANGELOG.md)
 
 </div>
 
@@ -154,12 +154,32 @@ repository secrets exist (Settings → Secrets and variables → Actions); for t
 | `ANDROID_KEYSTORE_PASSWORD` | the keystore password (`android` for the debug keystore) |
 | `ANDROID_KEY_ALIAS` | the key alias (`androiddebugkey` for the debug keystore, or `daylee`) |
 
-Publish each release so the in-app updater can find it, in either of two ways (it checks both, the higher build wins):
-1. **`updates/` folder** in the public repository: add `updates/daylee-1.2.1+4.apk` (name = version + build). Keep only the
-   latest file there, because every APK committed stays in git history.
-2. **GitHub Release** with the `.apk` attached (named like `daylee-1.2.1+4.apk`).
+#### Publishing a release (the one reliable way)
 
-The check happens when you tap *Check* (not push or real time), and Android always shows its own "Update" confirmation.
+The in-app updater looks at **GitHub Releases** — binaries live there, outside git, so the `*.apk` gitignore never gets in
+the way. Publish with a tag and let CI do the rest:
+
+```bash
+# 1. bump the version (also writes a CHANGELOG stub)
+dart run tool/bump_version.dart patch      # 1.2.0+3 -> 1.2.1+4
+
+# 2. commit, then tag and push the tag
+git commit -am "DayLee v1.2.1"
+git tag v1.2.1
+git push && git push origin v1.2.1          # the tag is what triggers the build
+```
+
+Pushing a `v*` tag runs [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml): it builds the signed APK,
+names it `daylee-<version>.apk`, and attaches it to a GitHub Release for that tag. Every phone sees it the next time it
+checks (Settings → *Check for updates*, or the automatic once-a-day check); Android then shows its own "Update" confirmation
+and the app's data is kept.
+
+> **Do not commit APKs to an `updates/` folder.** `*.apk` is git-ignored, so such a commit is silently dropped and the
+> updater finds nothing — this is why earlier builds never updated in place. GitHub Releases are the single source of truth.
+
+**First release on a new key:** if phones currently run a *debug-signed* build and your release is signed with
+`daylee-release.jks`, Android treats it as a different app and blocks the in-place update **once**. Users uninstall and
+reinstall that first release-signed version; after that, every tagged release updates in place automatically.
 
 ## Versioning
 

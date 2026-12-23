@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../common/widgets/app_card.dart';
 import '../../../common/widgets/app_global_header.dart';
+import '../../../common/widgets/coach_marks.dart';
 import '../../../common/widgets/finance_hero_backdrop.dart';
 import '../../../common/widgets/app_sheet.dart';
 import '../../../core/constants/app_colors.dart';
@@ -40,15 +41,109 @@ class MoneyScreen extends StatefulWidget {
 class _MoneyScreenState extends State<MoneyScreen> {
   MoneyController get controller => Get.find<MoneyController>();
 
+  static const _guideKey = 'finance_guide_done_v1';
+
+  final GlobalKey _heroKey = GlobalKey();
+  final GlobalKey _fabKey = GlobalKey();
+  final List<GlobalKey> _tabKeys = List.generate(4, (_) => GlobalKey());
+  Worker? _guideWorker;
+
   @override
   void initState() {
     super.initState();
+    // Replay requests from Settings.
+    _guideWorker = ever(controller.guideRequest, (_) {
+      if (mounted) runFinanceGuide();
+    });
     // Open on the tab the route asked for, but only once: later rebuilds
     // (theme change, ...) must not snap the user back.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final page = widget.initialPageIndex;
       if (mounted && page != null) controller.setPageIndex(page);
+      _scheduleFirstRunGuide();
     });
+  }
+
+  @override
+  void dispose() {
+    _guideWorker?.dispose();
+    super.dispose();
+  }
+
+  /// First finance visit: once the data is ready and laid out, play the
+  /// coach-mark tour. Runs only once (replayable later from Settings).
+  void _scheduleFirstRunGuide() {
+    if (StorageService.getBool(_guideKey)) return;
+    void attempt(int tries) {
+      if (!mounted) return;
+      final ready =
+          controller.isReady.value && controller.summary.value != null;
+      if (ready) {
+        runFinanceGuide().then((_) {
+          StorageService.setBool(_guideKey, true);
+        });
+      } else if (tries < 25) {
+        Future.delayed(
+            const Duration(milliseconds: 150), () => attempt(tries + 1));
+      }
+    }
+
+    attempt(0);
+  }
+
+  /// Plays the finance coach-mark tour, pointing at the real hero, tabs and
+  /// add button. Shared by first-run and the Settings "replay" entry.
+  Future<void> runFinanceGuide() async {
+    controller.setPageIndex(0); // show Overview so the hero is on screen
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (!mounted) return;
+    await showCoachTour(context, [
+      CoachStep(
+        targetKey: _heroKey,
+        icon: Icons.account_balance_wallet_rounded,
+        title: 'Your spendable money',
+        body:
+            "This is what's safe to spend this cycle — your allowance and wallets, "
+            "minus what you've spent and set aside. It updates as you go.",
+        radius: 24,
+      ),
+      CoachStep(
+        targetKey: _tabKeys[1],
+        icon: Icons.add_card_rounded,
+        title: 'Wallets',
+        body:
+            'Create cash and online (bank or mobile) wallets and see each balance. '
+            'The button below adds a new wallet.',
+        radius: 24,
+      ),
+      CoachStep(
+        targetKey: _tabKeys[2],
+        icon: Icons.swap_horiz_rounded,
+        title: 'Transfers',
+        body:
+            'Move money between your spending fund and savings — it keeps your '
+            'totals right without counting as an expense.',
+        radius: 24,
+      ),
+      CoachStep(
+        targetKey: _tabKeys[3],
+        icon: Icons.savings_rounded,
+        title: 'Set aside & release',
+        body:
+            'Set money aside into savings so it leaves your spendable total — '
+            'then Release it back whenever you need to spend it again.',
+        radius: 24,
+      ),
+      CoachStep(
+        targetKey: _fabKey,
+        icon: Icons.add_rounded,
+        title: 'Quick add',
+        body:
+            'This button always does the right thing for the tab you are on — add '
+            'an expense, a wallet, a transfer or a savings move.',
+        radius: 30,
+      ),
+    ]);
   }
 
   @override
@@ -59,6 +154,7 @@ class _MoneyScreenState extends State<MoneyScreen> {
       floatingActionButton: Obx(() {
         final page = controller.selectedPageIndex.value;
         return FloatingActionButton.extended(
+          key: _fabKey,
           onPressed: () => _onFab(context, page),
           icon: Icon(_fabIcon(page)),
           label: Text(_fabLabel(page)),
@@ -71,13 +167,13 @@ class _MoneyScreenState extends State<MoneyScreen> {
         return Column(
           children: [
             _CycleBar(controller: controller),
-            _PageTabs(controller: controller),
+            _PageTabs(controller: controller, tabKeys: _tabKeys),
             const SizedBox(height: AppSpacing.sm),
             Expanded(
               child: IndexedStack(
                 index: controller.selectedPageIndex.value,
                 children: [
-                  _OverviewPage(controller: controller),
+                  _OverviewPage(controller: controller, heroKey: _heroKey),
                   _WalletsPage(controller: controller),
                   _TransfersPage(controller: controller),
                   _SavingsPage(controller: controller),
@@ -195,9 +291,10 @@ class _CycleBar extends StatelessWidget {
 }
 
 class _PageTabs extends StatelessWidget {
-  const _PageTabs({required this.controller});
+  const _PageTabs({required this.controller, this.tabKeys});
 
   final MoneyController controller;
+  final List<GlobalKey>? tabKeys;
 
   @override
   Widget build(BuildContext context) {
@@ -219,6 +316,7 @@ class _PageTabs extends StatelessWidget {
             final active = i == selected;
             return Expanded(
               child: InkWell(
+                key: tabKeys != null && i < tabKeys!.length ? tabKeys![i] : null,
                 borderRadius: BorderRadius.circular(AppRadius.full),
                 onTap: () => controller.setPageIndex(i),
                 child: AnimatedContainer(
@@ -282,9 +380,10 @@ EdgeInsets _pagePadding(BuildContext context) => EdgeInsets.fromLTRB(
 // ── Overview ──────────────────────────────────────────────────
 
 class _OverviewPage extends StatelessWidget {
-  const _OverviewPage({required this.controller});
+  const _OverviewPage({required this.controller, this.heroKey});
 
   final MoneyController controller;
+  final GlobalKey? heroKey;
 
   @override
   Widget build(BuildContext context) {
@@ -294,7 +393,7 @@ class _OverviewPage extends StatelessWidget {
       child: ListView(
         padding: _pagePadding(context),
         children: [
-          _HeroCard(controller: controller),
+          _HeroCard(controller: controller, heroKey: heroKey),
           const SizedBox(height: AppSpacing.md),
           _AllowanceCard(controller: controller),
           if (controller.isCurrentCycle) _RolloverCard(controller: controller),
@@ -313,9 +412,10 @@ class _OverviewPage extends StatelessWidget {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.controller});
+  const _HeroCard({required this.controller, this.heroKey});
 
   final MoneyController controller;
+  final GlobalKey? heroKey;
 
   @override
   Widget build(BuildContext context) {
@@ -324,6 +424,7 @@ class _HeroCard extends StatelessWidget {
     final isNow = controller.isCurrentCycle && c.containsNow();
 
     return Container(
+      key: heroKey,
       decoration: BoxDecoration(
         gradient: context.heroGradient,
         borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -693,7 +794,17 @@ class _StatementCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionTitle('Cycle statement'),
+          SectionTitle(
+            'Cycle statement',
+            trailing: const InfoDot(
+              title: 'Spendable money',
+              icon: Icons.account_balance_wallet_rounded,
+              body:
+                  'Your spendable total is your allowance plus wallet balances, '
+                  'minus what you have spent and anything set aside. The statement '
+                  'below shows money in, money out and what is left this cycle.',
+            ),
+          ),
           header(),
           row('Brought forward', s.openingCash, s.openingOnline),
           row(
@@ -1250,6 +1361,20 @@ class _WalletsPage extends StatelessWidget {
       child: ListView(
         padding: _pagePadding(context),
         children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 4, bottom: 2),
+              child: InfoDot(
+                title: 'Wallets',
+                icon: Icons.account_balance_wallet_rounded,
+                body:
+                    'Wallets hold your real money — cash, bank and mobile. Add one '
+                    'with the Wallet button; their balances feed your spendable '
+                    'total. Tap a wallet to edit or adjust it.',
+              ),
+            ),
+          ),
           AppCard(
             child: Row(
               children: [
@@ -1456,7 +1581,18 @@ class _TransfersPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle('This cycle'),
+                SectionTitle(
+                  'This cycle',
+                  trailing: const InfoDot(
+                    title: 'Transfers',
+                    icon: Icons.swap_horiz_rounded,
+                    body:
+                        'A transfer moves money between your spending fund and '
+                        'savings (or between wallets). It changes where your money '
+                        'sits — it never counts as income or an expense. Use the '
+                        'Move money button below.',
+                  ),
+                ),
                 if (transfers.isEmpty)
                   Text('No transfers yet.', style: theme.textTheme.bodySmall)
                 else
@@ -1645,7 +1781,17 @@ class _SavingsPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle('Where it is kept'),
+                SectionTitle(
+                  'Where it is kept',
+                  trailing: const InfoDot(
+                    title: 'Set aside & Release',
+                    icon: Icons.savings_rounded,
+                    body:
+                        'Set aside moves money into savings, so it leaves your '
+                        'spendable total and is kept safe. Release brings it back '
+                        'so you can spend it again. Use the Savings button below.',
+                  ),
+                ),
                 if (wallets.isEmpty)
                   Text('Nothing saved yet.', style: theme.textTheme.bodySmall)
                 else

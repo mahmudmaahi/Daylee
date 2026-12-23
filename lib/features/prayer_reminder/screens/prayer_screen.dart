@@ -75,20 +75,15 @@ class _Hero extends StatelessWidget {
     final theme = Theme.of(context);
     return Obx(() {
       controller.nowMs.value;
-      final status = controller.status;
-      final current = status.current;
-      final next = status.next;
+      final seg = controller.segment;
+      final cur = seg.current;
+      final nxt = seg.next;
       final timeFmt = DateFormat.jm();
       final muted = controller.muteAllReminders.value;
-      final headline = current ?? next;
-      final left = current != null
-          ? status.remaining
-          : next?.time.difference(status.now);
-
-      final rangeText = current != null
-          ? '${timeFmt.format(current.time)} – ${timeFmt.format(status.windowEnd)}'
-          : (next != null ? 'begins ${timeFmt.format(next.time)}' : '');
-      final rakat = headline == null ? 0 : _rakatFor(headline.key);
+      final left = seg.remaining;
+      final rangeText =
+          '${timeFmt.format(cur.start)} – ${timeFmt.format(cur.end)}';
+      final rakat = cur.rakat;
 
       return Container(
         height: 342,
@@ -100,7 +95,8 @@ class _Hero extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             MosqueScene(
-              prayer: headline?.key,
+              imageKey: cur.imageKey,
+              forbidden: cur.isForbidden,
               borderRadius: BorderRadius.circular(AppRadius.xl),
             ),
             // Scrim for text legibility (top + bottom).
@@ -134,7 +130,7 @@ class _Hero extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
-                      if (rakat > 0)
+                      if (cur.isForbidden || rakat > 0)
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -147,12 +143,25 @@ class _Hero extends StatelessWidget {
                               color: Colors.white.withValues(alpha: 0.25),
                             ),
                           ),
-                          child: Text(
-                            '$rakat Rakat',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: AppColors.onHero,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (cur.isForbidden) ...[
+                                const Icon(
+                                  Icons.block_rounded,
+                                  size: 14,
+                                  color: AppColors.onHero,
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              Text(
+                                cur.isForbidden ? 'No prayer' : '$rakat Rakat',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: AppColors.onHero,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       _HeroIcon(
@@ -170,25 +179,24 @@ class _Hero extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  if (headline != null)
-                    Text(
-                      headline.name,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  Text(
+                    cur.label,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
                     ),
-                  if (rangeText.isNotEmpty)
-                    Text(
-                      rangeText,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: AppColors.onHero.withValues(alpha: 0.9),
-                        fontWeight: FontWeight.w600,
-                      ),
+                  ),
+                  Text(
+                    cur.sublabel != null
+                        ? '${cur.sublabel} · $rangeText'
+                        : rangeText,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.onHero.withValues(alpha: 0.9),
+                      fontWeight: FontWeight.w600,
                     ),
+                  ),
                   const Spacer(),
-                  if (headline != null)
-                    Center(
+                  Center(
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 22, vertical: 10),
@@ -203,9 +211,7 @@ class _Hero extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              current != null
-                                  ? 'Next · ${status.windowLabel}'
-                                  : 'Next prayer',
+                              'Next · ${nxt.label}',
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: Colors.white.withValues(alpha: 0.92),
                                 letterSpacing: 0.4,
@@ -299,24 +305,6 @@ class _Hero extends StatelessWidget {
 }
 
 // ── Hero helpers ──────────────────────────────────────────────
-
-int _rakatFor(PrayerKey key) {
-  switch (key) {
-    case PrayerKey.fajr:
-      return 2;
-    case PrayerKey.dhuhr:
-      return 4;
-    case PrayerKey.asr:
-      return 4;
-    case PrayerKey.maghrib:
-      return 3;
-    case PrayerKey.isha:
-      return 4;
-    case PrayerKey.sunrise:
-    case PrayerKey.sunset:
-      return 0;
-  }
-}
 
 String _arabicFor(PrayerKey key) {
   switch (key) {

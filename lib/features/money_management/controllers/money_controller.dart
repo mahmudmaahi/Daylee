@@ -27,6 +27,11 @@ class MoneyController extends GetxController {
   final summary = Rxn<CycleSummary>();
   final isReady = false.obs;
 
+  /// Bumped to ask the Finance screen to replay its coach-mark guide (from
+  /// Settings). The screen owns the on-screen keys, so it runs the tour.
+  final guideRequest = 0.obs;
+  void requestGuide() => guideRequest.value++;
+
   Worker? _revisionWorker;
 
   MoneyRepository get repo => _repo;

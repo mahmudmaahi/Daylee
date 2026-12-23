@@ -207,7 +207,9 @@ class UpdateService {
 
     final client = http.Client();
     try {
-      final request = http.Request('GET', Uri.parse(info.apkUrl));
+      final request = http.Request('GET', Uri.parse(info.apkUrl))
+        ..followRedirects = true // release assets redirect to a CDN host
+        ..maxRedirects = 5;
       final response = await client.send(request).timeout(
         const Duration(seconds: 30),
       );
@@ -225,6 +227,20 @@ class UpdateService {
         }
       } finally {
         await sink.close();
+      }
+
+      // Guard the installer: never hand it a truncated download or an HTML
+      // error page dressed up as an APK. A real APK is a ZIP, so it starts
+      // with the bytes "PK".
+      final length = await file.length();
+      if (total > 0 && length < total) {
+        await file.delete();
+        throw const HttpException('Download was incomplete');
+      }
+      final head = await file.openRead(0, 2).first;
+      if (head.length < 2 || head[0] != 0x50 || head[1] != 0x4B) {
+        await file.delete();
+        throw const HttpException('Downloaded file is not a valid APK');
       }
       return file;
     } finally {
